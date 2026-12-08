@@ -78,7 +78,7 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 ### Avvio in modalità sviluppo
 ```bash
 # 1. Clona il repository
-git clone https://github.com
+git clone https://github.com/leonia976/-ytdlp-gui_2.git
 cd ytdlp-gui
 
 # 2. Installa le dipendenze frontend
