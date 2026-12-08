@@ -97,7 +97,7 @@ Gli installer (`.msi` e `.exe`) verranno generati in `src-tauri/target/release/b
 ---
 ## Release
 
-[📥 Scarica l'ultima versione (v1.1.0)](https://github.com)
+[📥 Scarica l'ultima versione (v1.1.0)](https://github.com/leonia976/ytdlp-gui_2/releases/tag/ytdlp-gui_2)
 
 ---
 
