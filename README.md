@@ -1,6 +1,6 @@
 # 🚀 yt-dlp GUI v1.1.0 (Windows)
 
-Prima release ufficiale dell'interfaccia desktop per Windows progettata per semplificare il download di contenuti multimediali senza dover usare il terminale.
+Prima release ufficiale e definitiva dell'interfaccia desktop per Windows progettata per semplificare il download di contenuti multimediali senza dover usare il terminale.
 
 Interfaccia desktop leggera, veloce e moderna per **yt-dlp**, sviluppata con **Rust**, **Tauri v2** e **Svelte 5**.  
 Progettata per offrire il massimo controllo su formati video/audio, playlist, tagli temporali e flussi web senza dover usare la riga di comando.
@@ -16,7 +16,6 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 <img width="600" height="506" alt="Screenshot_6_small" src="https://github.com/user-attachments/assets/6beeb24d-cae0-4034-a4c4-605244ad5625" />
 <img width="600" height="508" alt="Screenshot_7_small" src="https://github.com/user-attachments/assets/5a9a0c19-9896-462c-9b45-934e6b23ff2d" />
 <img width="600" height="507" alt="Screenshot_8_small" src="https://github.com/user-attachments/assets/f500dbc7-9530-445d-a869-01c6eb3ea9e4" />
-
 
 ---
 
@@ -121,9 +120,13 @@ Gli installer (`.msi` e `.exe`) verranno generati in `src-tauri/target/release/b
 * **Cronologia download**: `%LOCALAPPDATA%\com.al.ytdlp-gui\history.json`
 
 ---
+> [!NOTE]
+> ❓ **Non verrà rilasciata una versione con lingue?**
+> Se vorrete modificare,migliorare o ampliare il programma con lingue ecc. liberi di farlo nel repo .
 
 ## 📄 Licenza
 Distribuito sotto licenza **MIT**. Consulta il file `LICENSE` per maggiori informazioni.
 
 ## ⚠️ Note Legali
 Questo software è sviluppato esclusivamente per uso personale ed educativo. Rispetta sempre i termini di servizio delle piattaforme e le leggi sul diritto d'autore vigenti nel tuo Paese.
+
