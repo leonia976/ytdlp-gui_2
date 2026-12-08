@@ -33,6 +33,7 @@ struct DownloadMetadata {
     uploader: String,
     duration: String,
     format: String,
+	filesize: String,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -46,6 +47,7 @@ struct HistoryEntry {
     duration: String,
     format: String,
     timestamp: String,
+	filesize: String,
 }
 fn get_history_path(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
@@ -198,7 +200,20 @@ async fn stream_output<R: AsyncRead + Unpin>(app: AppHandle, mut reader: R) {
         let _ = app.emit("download-progress", line);
     }
 }
-
+fn format_bytes(raw: &str) -> String {
+    let Ok(bytes) = raw.trim().parse::<f64>() else {
+        return String::new();
+    };
+    if bytes <= 0.0 {
+        return String::new();
+    }
+    let mb = bytes / (1024.0 * 1024.0);
+    if mb >= 1024.0 {
+        format!("{:.2} GB", mb / 1024.0)
+    } else {
+        format!("{:.1} MB", mb)
+    }
+}
 async fn fetch_video_metadata(
     ytdlp_path: &PathBuf,
     deno_path: &PathBuf,
@@ -255,6 +270,7 @@ async fn fetch_video_metadata(
         uploader: if parts[3] == "NA" { "Sconosciuto".to_string() } else { parts[3].to_string() },
         duration: if parts[4] == "NA" { "--:--".to_string() } else { parts[4].to_string() },
         format: format_label.to_string(),
+        filesize: format_bytes(parts.get(5).unwrap_or(&"")), 
     })
 }
 
@@ -285,6 +301,7 @@ struct PlaylistVideoItem {
     url: String,
     duration: String,
     thumbnail: String,
+	filesize: String,
 }
 
 #[tauri::command]
@@ -306,7 +323,7 @@ async fn fetch_playlist_items(app: AppHandle, url: String) -> Result<Vec<Playlis
         "--js-runtimes",
         &format!("deno:{}", deno_path.to_string_lossy()),
         "--print",
-        "%(playlist_index)s|||%(id)s|||%(title)s|||%(webpage_url)s|||%(duration_string)s|||%(thumbnails.0.url)s",
+        "%(playlist_index)s|||%(id)s|||%(title)s|||%(webpage_url)s|||%(duration_string)s|||%(thumbnails.0.url)s|||%(filesize_approx)s",
         url.trim(),
     ]);
 
@@ -330,6 +347,7 @@ async fn fetch_playlist_items(app: AppHandle, url: String) -> Result<Vec<Playlis
             };
             let duration = parts.get(4).filter(|&&s| s != "NA").unwrap_or(&"--:--").to_string();
             let thumbnail = parts.get(5).filter(|&&s| s != "NA").unwrap_or(&"").to_string();
+            let filesize = format_bytes(parts.get(6).unwrap_or(&""));
 
             items.push(PlaylistVideoItem {
                 index: idx,
@@ -338,6 +356,7 @@ async fn fetch_playlist_items(app: AppHandle, url: String) -> Result<Vec<Playlis
                 url: vid_url,
                 duration,
                 thumbnail,
+                filesize,
             });
         }
     }
@@ -348,6 +367,7 @@ async fn fetch_playlist_items(app: AppHandle, url: String) -> Result<Vec<Playlis
 
     Ok(items)
 }
+
 #[tauri::command]
 async fn ensure_dependencies(app: AppHandle) -> Result<String, String> {
     let bin_dir = get_bin_dir(&app)?;
@@ -756,6 +776,7 @@ async fn start_download(
                 uploader: "Sconosciuto".to_string(),
                 duration: "--:--".to_string(),
                 format: format.clone(),
+				filesize: String::new(),
             });
 
             let unique_id = SystemTime::now()
@@ -773,6 +794,7 @@ async fn start_download(
                 uploader: item_meta.uploader,
                 duration: item_meta.duration,
                 format: item_meta.format,
+				filesize: item_meta.filesize,
                 timestamp: "Completato".to_string(),
             };
 
@@ -980,6 +1002,7 @@ async fn start_playlist_download(
             uploader: "Sconosciuto".to_string(),
             duration: "Playlist".to_string(),
             format: format.clone(),
+			filesize: String::new(),
         });
 
         let unique_id = SystemTime::now()
@@ -997,6 +1020,7 @@ async fn start_playlist_download(
             uploader: item_meta.uploader,
             duration: item_meta.duration,
             format: item_meta.format,
+			filesize: item_meta.filesize, 
             timestamp: "Playlist".to_string(),
         };
 
@@ -1184,6 +1208,7 @@ async fn start_section_download(
             uploader: "Sconosciuto".to_string(),
             duration: clean_section.to_string(),
             format: format.clone(),
+			filesize: String::new(),
         });
 
         let unique_id = SystemTime::now()
@@ -1201,6 +1226,7 @@ async fn start_section_download(
             uploader: item_meta.uploader,
             duration: clean_section.to_string(),
             format: item_meta.format,
+			filesize: item_meta.filesize,
             timestamp: "Sezione".to_string(),
         };
 
