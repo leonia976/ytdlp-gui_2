@@ -102,6 +102,7 @@
   let forceKeyframes = $state(false);
 
   let playlistItemsList = $state<PlaylistVideoItem[]>([]);
+  let originalPlaylistCount = $state(0);
   let isLoadingPlaylist = $state(false);
   let lastLoadedPlaylistUrl = $state('');
   let playlistCurrent = $state(0);
@@ -241,6 +242,7 @@
     const firstUrl = parsedUrls[0]?.split('|')[0] || '';
     if (!firstUrl || !firstUrl.startsWith('http')) {
       playlistItemsList = [];
+      originalPlaylistCount = 0;
       lastLoadedPlaylistUrl = '';
       return;
     }
@@ -254,7 +256,8 @@
     return () => clearTimeout(timer);
   });
 
-  function removeUrlFromQueue(target: string) {
+
+   function removeUrlFromQueue(target: string) {
     rawUrls = parsedUrls.filter((u) => u !== target).join('\n');
   }
 
@@ -263,10 +266,12 @@
     if (!firstUrl) return;
     isLoadingPlaylist = true;
     playlistItemsList = [];
+    originalPlaylistCount = 0;
     try {
       const items = await invoke<Omit<PlaylistVideoItem, 'selected'>[]>('fetch_playlist_items', {
         url: firstUrl
       });
+      originalPlaylistCount = items.length;
       playlistItemsList = items.map((item) => ({ ...item, selected: true }));
     } catch (err) {
       await appendLog(`✗ Errore analisi playlist: ${err}`);
@@ -278,6 +283,7 @@
   function removePlaylistItem(index: number) {
     playlistItemsList = playlistItemsList.filter((item) => item.index !== index);
   }
+
 
   async function handlePickFolder() {
     try {
@@ -583,15 +589,21 @@
 
     try {
       if (isPlaylistMode) {
-        const allSelected =
-          playlistItemsList.length > 0 && playlistItemsList.every((i) => i.selected);
-        const selectedIndices =
-          playlistItemsList.length === 0 || allSelected
-            ? ''
-            : playlistItemsList
-                .filter((i) => i.selected)
-                .map((i) => i.index)
-                .join(',');
+        const selectedItems = playlistItemsList.filter((i) => i.selected);
+
+        if (originalPlaylistCount > 0 && selectedItems.length === 0) {
+          await appendLog('✗ Nessun video selezionato nella playlist.');
+          return;
+        }
+
+        const isFullOriginalPlaylist =
+          originalPlaylistCount === 0 ||
+          (playlistItemsList.length === originalPlaylistCount &&
+            selectedItems.length === originalPlaylistCount);
+
+        const selectedIndices = isFullOriginalPlaylist
+          ? ''
+          : selectedItems.map((i) => i.index).join(',');
 
         for (const plUrl of parsedUrls) {
           if (stopClicked) break;
@@ -632,6 +644,7 @@
       activePlaylistUrl = '';
     }
   }
+
 
   async function handleSectionDownload() {
     const cleanRange = sectionRange.trim();
