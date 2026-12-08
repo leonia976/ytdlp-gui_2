@@ -6,7 +6,6 @@ Interfaccia desktop leggera, veloce e moderna per **yt-dlp**, sviluppata con **R
 Progettata per offrire il massimo controllo su formati video/audio, playlist, tagli temporali e flussi web senza dover usare la riga di comando.
 
 ---
-<img width="927" height="859" alt="Animazione" src="https://github.com/user-attachments/assets/48e4187c-db52-4afc-8978-b41e5765196b" />
 
 ## 📸 Screenshot
 <img width="929" height="786" alt="Screenshot_1" src="https://github.com/user-attachments/assets/abe2b09b-06e0-4f69-aad0-5365eb71a440" />
