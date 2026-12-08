@@ -371,7 +371,9 @@
   }
 
   function redownloadFromHistory(url: string) {
-    rawUrls = rawUrls.trim() ? `${rawUrls.trim()}\n${url}` : url;
+    if (!parsedUrls.includes(url.trim())) {
+      rawUrls = rawUrls.trim() ? `${rawUrls.trim()}\n${url.trim()}` : url.trim();
+    }
     activeTab = 'download';
   }
 
@@ -950,7 +952,7 @@
     <!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
     {#if parsedUrls.length > 0}
       <div class="preview-strip">
-        {#each parsedUrls as url (url)}
+        {#each parsedUrls as url, i (url + '_' + i)}
           {@const info = previews[url]}
           <div class="history-card">
             {#if info?.status === 'loaded' && info.thumbnail}
@@ -1112,7 +1114,7 @@
       <div class="empty-state">Nessun link nella coda attuale.</div>
     {:else}
       <div class="cards-list">
-        {#each parsedUrls as url, i (url)}
+        {#each parsedUrls as url, i (url + '_' + i)}
           {@const isActive = isDownloading && queueCurrent === i + 1}
           {@const info = previews[url]}
           <div class="history-card" class:active-item={isActive}>
@@ -1912,7 +1914,7 @@
     line-height: 1.35;
     padding: 0.6rem;
     border-radius: 3px;
-    height: 145px;
+    height: 100px;
     overflow-y: auto;
     user-select: text;
   }
