@@ -26,7 +26,7 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 * **Coda multipla**: incolla uno o più link (uno per riga) da YouTube, Vimeo, TikTok, Instagram e centinaia di altri siti supportati da `yt-dlp`.
 * **Anteprima automatica**: recupera in automatico miniature, titolo, canale e durata non appena incolli gli URL.
 * **✂ Pulisci link**: Converte il link di una playlist o di un mix (es. rimuovendo i parametri `&list=` o `index=`) nell'URL diretto del singolo brano o video.
-* e permette il ripristino.
+ e permette il ripristino.
 * **Formati Video**:
   * **MP4 Compatibile (`H.264 / AAC`)**: massima compatibilità con Smart TV, smartphone, editor video e player standard.
   * **MP4 / MKV Alta Qualità (`AV1 / VP9 / H.264`)**: qualità massima fino a **8K (4320p)** e **4K (2160p)**.
