@@ -8,14 +8,15 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 ---
 
 ## 📸 Screenshot
-<img width="600" height="508" alt="Screenshot_1_small" src="https://github.com/user-attachments/assets/cd6a00e3-7659-4b68-8747-89476f3ec4d0" />
-<img width="600" height="506" alt="Screenshot_2_small" src="https://github.com/user-attachments/assets/27928980-c7c3-477f-ad38-aa360f803e9c" />
-<img width="600" height="507" alt="Screenshot_3_small" src="https://github.com/user-attachments/assets/29b4720d-37b8-4c03-9269-f1077d0af786" />
-<img width="600" height="506" alt="Screenshot_4_small" src="https://github.com/user-attachments/assets/69183870-cbc1-4dc8-8f66-b80c89c8c37d" />
-<img width="600" height="506" alt="Screenshot_5_small" src="https://github.com/user-attachments/assets/4f8755bd-b089-4490-b0df-cb8a90966e66" />
-<img width="600" height="506" alt="Screenshot_6_small" src="https://github.com/user-attachments/assets/6beeb24d-cae0-4034-a4c4-605244ad5625" />
-<img width="600" height="508" alt="Screenshot_7_small" src="https://github.com/user-attachments/assets/5a9a0c19-9896-462c-9b45-934e6b23ff2d" />
-<img width="600" height="507" alt="Screenshot_8_small" src="https://github.com/user-attachments/assets/f500dbc7-9530-445d-a869-01c6eb3ea9e4" />
+<img width="929" height="786" alt="Screenshot_1" src="https://github.com/user-attachments/assets/abe2b09b-06e0-4f69-aad0-5365eb71a440" />
+<img width="929" height="783" alt="Screenshot_2" src="https://github.com/user-attachments/assets/46cb678f-6ae7-44c4-850f-ddb6a9f92f4a" />
+<img width="928" height="784" alt="Screenshot_3" src="https://github.com/user-attachments/assets/750b0c0b-30a5-4bca-916a-bbddcd3251d5" />
+<img width="928" height="783" alt="Screenshot_4" src="https://github.com/user-attachments/assets/381cf690-2fcf-4da2-8eba-45e71d65d3dc" />
+<img width="927" height="781" alt="Screenshot_5" src="https://github.com/user-attachments/assets/94212028-ff2f-4af2-8996-cb8d04f53512" />
+<img width="928" height="783" alt="Screenshot_6" src="https://github.com/user-attachments/assets/d8069741-c646-433d-898e-5edf9b8314a5" />
+<img width="927" height="785" alt="Screenshot_7" src="https://github.com/user-attachments/assets/be6568a3-941c-48d8-a666-16cc804cdda0" />
+<img width="929" height="785" alt="Screenshot_8" src="https://github.com/user-attachments/assets/403d52d8-4bc2-40c4-a3f6-02ff72626f67" />
+
 
 ---
 
