@@ -529,14 +529,10 @@ async fn start_download(
         "--progress".to_string(),
         "--progress-template".to_string(),
         "download:[PROGRESS]|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s".to_string(),
-        "--no-simulate".to_string(),
-        "--print".to_string(),
-        "before_dl:[PLAYLIST_ITEM]|||%(playlist_index)s|||%(n_entries)s|||%(title)s|||%(thumbnail)s|||%(duration_string)s|||%(uploader)s".to_string(),
-        "--yes-playlist".to_string(),
-        "--ignore-errors".to_string(),
+        "--no-playlist".to_string(),
         "--windows-filenames".to_string(),
         "-o".to_string(),
-        "%(playlist_title)s/%(playlist_index)02d - %(title)s.%(ext)s".to_string(),
+        "%(title)s.%(ext)s".to_string(),
         "--ffmpeg-location".to_string(),
         bin_dir.to_string_lossy().to_string(),
         "--js-runtimes".to_string(),
@@ -546,6 +542,7 @@ async fn start_download(
         "-P".to_string(),
         download_dir.to_string_lossy().to_string(),
     ];
+
 
 
         // REFERER
