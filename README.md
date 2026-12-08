@@ -95,6 +95,10 @@ pnpm tauri build
 Gli installer (`.msi` e `.exe`) verranno generati in `src-tauri/target/release/bundle/`.
 
 ---
+## Release
+[📥](https://github.com/leonia976/ytdlp-gui_2/releases/tag/ytdlp-gui_2)
+
+---
 
 ## 📁 Percorso Dati Locali (Windows)
 * **Binari scaricati automaticamente**: `%LOCALAPPDATA%\com.al.ytdlp-gui\bin`
