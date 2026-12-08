@@ -126,7 +126,7 @@ Gli installer (`.msi` e `.exe`) verranno generati in `src-tauri/target/release/b
 > Se vorrete modificare,migliorare o ampliare il programma con lingue ecc. liberi di farlo nel repo .
 
 ## 📄 Licenza
-Distribuito sotto licenza **MIT**. Consulta il file `LICENSE` per maggiori informazioni.
+Distribuito sotto licenza **MIT**. Consulta il file [`LICENSE`](https://github.com/leonia976/ytdlp-gui_2/blob/main/LICENSE) per maggiori informazioni.
 
 ## ⚠️ Note Legali
 Questo software è sviluppato esclusivamente per uso personale ed educativo. Rispetta sempre i termini di servizio delle piattaforme e le leggi sul diritto d'autore vigenti nel tuo Paese.
