@@ -25,7 +25,7 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 ### 📥 Download Video & Audio Multilink
 * **Coda multipla**: incolla uno o più link (uno per riga) da YouTube, Vimeo, TikTok, Instagram e centinaia di altri siti supportati da `yt-dlp`.
 * **Anteprima automatica**: recupera in automatico miniature, titolo, canale e durata non appena incolli gli URL.
-* **✂ Pulisci link**: Converte il link di una playlist o di un mix (es. rimuovendo i parametri `&list=` o `index=`) nell'URL diretto del singolo brano o video.
+* **✂ Pulisci link**: Converte il link di una playlist o di un mix (es. rimuovendo i parametri `&list=` o `index=`) nell'URL diretto del singolo brano o video
  e permette il ripristino.
 * **Formati Video**:
   * **MP4 Compatibile (`H.264 / AAC`)**: massima compatibilità con Smart TV, smartphone, editor video e player standard.
