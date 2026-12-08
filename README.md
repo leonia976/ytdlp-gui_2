@@ -1,4 +1,6 @@
-# yt-dlp GUI v1.1.0
+# 🚀 yt-dlp GUI v1.1.0 (Windows)
+
+Prima release ufficiale dell'interfaccia desktop per Windows progettata per semplificare il download di contenuti multimediali senza dover usare il terminale.
 
 Interfaccia desktop leggera, veloce e moderna per **yt-dlp**, sviluppata con **Rust**, **Tauri v2** e **Svelte 5**.  
 Progettata per offrire il massimo controllo su formati video/audio, playlist, tagli temporali e flussi web senza dover usare la riga di comando.
@@ -67,8 +69,19 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 * **Motore Multimediale**: `yt-dlp`, `FFmpeg`, `FFprobe`, `Deno`, `AtomicParsley`
 
 ---
+## 📥 Guida all'installazione
 
-## 🚀 Installazione e Sviluppo
+1. Scorri fino alla sezione **Assets** qui in basso e scarica l'installer per Windows (`.exe`).
+2. Avvia il file scaricato e completa la procedura guidata.
+3. All'apertura, attendi qualche istante il completamento della configurazione iniziale automatica dei motori multimediali.
+
+## 📋 Requisiti di sistema
+
+* **Sistema Operativo:** Windows 10 o Windows 11 (64-bit).
+* **Componenti:** Microsoft Edge WebView2 (già presente di serie sulle versioni recenti di Windows).
+---
+
+## 🚀 Sviluppo
 
 ### Prerequisiti
 * [Node.js](https://nodejs.org) (v18+) & [pnpm](https://pnpm.io)
