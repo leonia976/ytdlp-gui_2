@@ -56,8 +56,10 @@
     url: string;
     duration: string;
     thumbnail: string;
+    filesize: string;
     selected: boolean;
   }
+
 
   type TabName =
     | 'download'
@@ -84,6 +86,7 @@
     const file = sourceFilesMap[selectedSourceFile];
     return hljs.highlight(file.raw, { language: file.lang }).value;
   });
+  
 
   async function copySourceCode() {
     await navigator.clipboard.writeText(sourceFilesMap[selectedSourceFile].raw);
@@ -139,12 +142,60 @@
 
   let logs = $state<string[]>([]);
   let logContainer: HTMLDivElement | undefined = $state();
+    function cleanSingleVideoUrl(rawUrl: string): string {
+    const [urlPart, refererPart] = rawUrl.split('|');
+    try {
+      const parsed = new URL(urlPart.trim());
+      const host = parsed.hostname.toLowerCase();
+
+      if (host.includes('youtube.com') || host.includes('youtu.be')) {
+        if (parsed.pathname === '/watch' && parsed.searchParams.has('v')) {
+          const videoId = parsed.searchParams.get('v');
+          const clean = `https://youtu.be/${videoId}`;
+
+          return refererPart ? `${clean}|${refererPart}` : clean;
+        }
+        if (host.includes('youtu.be') && parsed.pathname.length > 1) {
+          const videoId = parsed.pathname.slice(1);
+          const clean = `https://youtu.be/${videoId}`;
+
+          return refererPart ? `${clean}|${refererPart}` : clean;
+        }
+      }
+    } catch {
+      // Mantiene invariato se non è un URL standard / e il simbolo del dollaro $
+    }
+    return rawUrl;
+  }
+
+  let previousRawUrls = $state('');
+
+  function convertAllToSingleUrls() {
+    if (!rawUrls.trim()) return;
+    const cleaned = rawUrls
+      .split(/\r?\n/)
+      .map((line) => (line.trim() ? cleanSingleVideoUrl(line.trim()) : ''))
+      .filter((line) => line.length > 0)
+      .join('\n');
+
+    if (cleaned !== rawUrls.trim()) {
+      previousRawUrls = rawUrls;
+      rawUrls = cleaned;
+    }
+  }
+
+  function restorePreviousUrls() {
+    if (!previousRawUrls) return;
+    rawUrls = previousRawUrls;
+    previousRawUrls = '';
+  }
 
   let parsedUrls = $derived(
     rawUrls
       .split(/\r?\n/)
       .map((u) => u.trim())
       .filter((u) => u.length > 0)
+      .map((u) => (activeTab === 'download' ? cleanSingleVideoUrl(u) : u))
   );
   // Scarica automaticamente le miniature appena inserisci o incolli i link
   $effect(() => {
@@ -756,44 +807,79 @@
       <textarea
         bind:value={rawUrls}
         rows="4"
+        oninput={() => (previousRawUrls = '')}
         placeholder={activeTab === 'playlist'
           ? 'Incolla uno o più link di Playlist (salva in una cartella dedicata numerata)...'
           : 'Incolla uno o più link (uno per riga)...'}
         disabled={!isReady || isDownloading}
       ></textarea>
-      <div class="link-counter">
-        {parsedUrls.length === 1 ? '1 link pronto' : `${parsedUrls.length} link pronti`}
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem; min-height: 24px;"
+      >
+        <span style="font-size: 0.75rem; color: #8d8d8d;">
+          {parsedUrls.length === 1 ? '1 link pronto' : `${parsedUrls.length} link pronti`}
+        </span>
+
+        {#if activeTab === 'download'}
+          <div style="display: flex; gap: 0.4rem; align-items: center;">
+            {#if previousRawUrls}
+              <button
+                type="button"
+                class="btn-requeue"
+                disabled={isDownloading}
+                onclick={restorePreviousUrls}
+              >
+                ↩ Ripristina
+              </button>
+            {/if}
+
+            {#if parsedUrls.length > 0}
+              <button
+                type="button"
+                class="btn-requeue"
+                disabled={isDownloading}
+                onclick={convertAllToSingleUrls}
+              >
+                ✂ Tronca / Pulisci link
+              </button>
+            {/if}
+          </div>
+        {/if}
       </div>
     </div>
-{#if activeTab === 'playlist'}
-  <div style="margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
-    <button
-      type="button"
-      class="secondary-btn"
-      onclick={() => {
-        lastLoadedPlaylistUrl = parsedUrls[0]?.split('|')[0] || '';
-        loadPlaylistVideos();
-      }}
-      disabled={!isReady || parsedUrls.length === 0 || isLoadingPlaylist || isDownloading}
-    >
-      {isLoadingPlaylist ? 'Caricamento elenco...' : 'Ricarica video playlist'}
-    </button>
 
-    {#if playlistItemsList.length > 0}
-      <button
-        type="button"
-        class="btn-clear-small"
-        onclick={() => {
-          const allSelected = playlistItemsList.every((i) => i.selected);
-          playlistItemsList = playlistItemsList.map((i) => ({ ...i, selected: !allSelected }));
-        }}
-      >
-        Seleziona / Deseleziona tutti ({playlistItemsList.filter((i) => i.selected).length}/{playlistItemsList.length})
-      </button>
-    {/if}
-  </div>
 
-  {#if playlistItemsList.length > 0}
+
+    {#if activeTab === 'playlist'}
+      <div style="margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+        <button
+          type="button"
+          class="secondary-btn"
+          onclick={() => {
+            lastLoadedPlaylistUrl = parsedUrls[0]?.split('|')[0] || '';
+            loadPlaylistVideos();
+          }}
+          disabled={!isReady || parsedUrls.length === 0 || isLoadingPlaylist || isDownloading}
+        >
+          {isLoadingPlaylist ? 'Caricamento elenco...' : 'Ricarica video playlist'}
+        </button>
+
+        {#if playlistItemsList.length > 0}
+          <button
+            type="button"
+            class="btn-clear-small"
+            onclick={() => {
+              const allSelected = playlistItemsList.every((i) => i.selected);
+              playlistItemsList = playlistItemsList.map((i) => ({ ...i, selected: !allSelected }));
+            }}
+          >
+            Seleziona / Deseleziona tutti ({playlistItemsList.filter((i) => i.selected).length}/{playlistItemsList.length})
+          </button>
+        {/if}
+      </div>
+
+      {#if playlistItemsList.length > 0}
+
     <div
       class="cards-list"
       style="max-height: 260px; overflow-y: auto; overflow-x: hidden; margin-top: 0.8rem; width: 100%; box-sizing: border-box;"
@@ -884,6 +970,9 @@
                   <span class="platform-badge">{info.extractor}</span>
                   <span>• {info.uploader}</span>
                   <span>• {info.duration}</span>
+                  {#if info.filesize}
+                    <span>• ~{info.filesize}</span>
+                  {/if}
                 {:else if info?.status === 'loading'}
                   <span>Recupero anteprima in corso...</span>
                 {:else}
@@ -891,6 +980,7 @@
                 {/if}
               </div>
             </div>
+
 
             {#if !isDownloading}
               <button
@@ -1702,13 +1792,6 @@
   textarea:focus {
     outline: 1px solid #00ff66;
     background-color: #262626;
-  }
-
-  .link-counter {
-    text-align: right;
-    font-size: 0.72rem;
-    color: #8d8d8d;
-    margin-top: 0.2rem;
   }
 
   .preview-strip {
