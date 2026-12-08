@@ -79,6 +79,8 @@ Progettata per offrire il massimo controllo su formati video/audio, playlist, ta
 
 * **Sistema Operativo:** Windows 10 o Windows 11 (64-bit).
 * **Componenti:** Microsoft Edge WebView2 (già presente di serie sulle versioni recenti di Windows).
+> **Nota per Windows SmartScreen:** Trattandosi di un software indipendente privo di firma digitale commerciale, Windows potrebbe mostrare un avviso di sicurezza al primo avvio. Per procedere clicca su **Ulteriori informazioni** -> **Esegui comunque**.
+
 ---
 
 ## 🚀 Sviluppo
