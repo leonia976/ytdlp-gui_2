@@ -13,8 +13,10 @@
     "windows": [
       {
         "title": "ytdlp-gui",
-        "width": 840,
-        "height": 680,
+        "width": 800,
+        "height": 840,
+		"minWidth": 750,
+		"center": true,
         "theme": "Dark",
         "backgroundColor": "#161616"
       }
