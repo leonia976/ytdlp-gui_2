@@ -841,7 +841,9 @@ async fn start_playlist_download(
     if clean_url.is_empty() {
         return Err("Inserisci il link della playlist.".into());
     }
-
+    if clean_url.contains(char::is_whitespace) {
+        return Err("Inserisci un solo link alla volta.".into());
+    }
     state.stop_requested.store(false, Ordering::SeqCst);
 
     let bin_dir = get_bin_dir(&app)?;
