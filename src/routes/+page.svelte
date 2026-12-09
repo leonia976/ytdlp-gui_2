@@ -275,6 +275,26 @@
     delete updatedPreviews[target];
     previews = updatedPreviews;
   }
+  function getYoutubeEmbedUrl(rawUrl: string): string | null {
+    try {
+      const clean = rawUrl.split('|')[0].trim();
+      const parsed = new URL(clean);
+      const host = parsed.hostname.toLowerCase();
+
+      if (host.includes('youtube.com') && parsed.searchParams.has('v')) {
+        const videoId = parsed.searchParams.get('v');
+        return `https://youtube.com/embed/${videoId}`;
+      }
+      if (host.includes('youtu.be') && parsed.pathname.length > 1) {
+        const videoId = parsed.pathname.slice(1);
+        return `https://youtube.com/embed/${videoId}`;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
 
 
   async function loadPlaylistVideos() {
@@ -979,8 +999,29 @@ function removePlaylistItem(index: number) {
     </div>
   {/if}
 {/if}
-<!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
-    {#if parsedUrls.length > 0 && activeTab !== 'playlist'}
+    <!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
+    {#if parsedUrls.length === 1 && activeTab !== 'playlist' && getYoutubeEmbedUrl(parsedUrls[0])}
+      <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; margin: 0.8rem 0; background: #000;">
+        <iframe
+          src={getYoutubeEmbedUrl(parsedUrls[0])}
+          title="Anteprima video"
+          style="width: 100%; height: 100%; border: none;"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+        {#if !isDownloading}
+          <button
+            type="button"
+            class="btn-link-action"
+            title="Rimuovi link"
+            style="position: absolute; top: 8px; right: 8px; z-index: 10; background: rgba(0,0,0,0.75); border-radius: 4px; padding: 4px 8px;"
+            onclick={() => removeUrlFromQueue(parsedUrls[0])}
+          >
+            ✕
+          </button>
+        {/if}
+      </div>
+    {:else if parsedUrls.length > 0 && activeTab !== 'playlist'}
       <div class="preview-strip">
         {#each parsedUrls as url, i (url + '_' + i)}
           {@const info = previews[url]}
@@ -1016,7 +1057,6 @@ function removePlaylistItem(index: number) {
               </div>
             </div>
 
-
             {#if !isDownloading}
               <button
                 type="button"
@@ -1031,6 +1071,7 @@ function removePlaylistItem(index: number) {
         {/each}
       </div>
     {/if}
+
 
     <div class="controls-row">
       <select bind:value={format} disabled={!isReady || isDownloading}>
