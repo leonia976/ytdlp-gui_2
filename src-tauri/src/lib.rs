@@ -33,7 +33,9 @@ struct DownloadMetadata {
     uploader: String,
     duration: String,
     format: String,
-	filesize: String,
+    filesize: String,
+    #[serde(default)]
+    dynamic_range: String,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -236,7 +238,7 @@ async fn fetch_video_metadata(
         "--js-runtimes",
         &format!("deno:{}", deno_path.to_string_lossy()),
         "--print",
-        "%(title)s|||%(thumbnail)s|||%(extractor_key)s|||%(uploader)s|||%(duration_string)s",
+        "%(title)s|||%(thumbnail)s|||%(extractor_key)s|||%(uploader)s|||%(duration_string)s|||%(filesize,filesize_approx)s|||%(dynamic_range)s",
         "--skip-download",
     ]);
 
@@ -270,7 +272,8 @@ async fn fetch_video_metadata(
         uploader: if parts[3] == "NA" { "Sconosciuto".to_string() } else { parts[3].to_string() },
         duration: if parts[4] == "NA" { "--:--".to_string() } else { parts[4].to_string() },
         format: format_label.to_string(),
-        filesize: format_bytes(parts.get(5).unwrap_or(&"")), 
+        filesize: format_bytes(parts.get(5).unwrap_or(&"")),
+        dynamic_range: parts.get(6).unwrap_or(&"NA").to_string(),
     })
 }
 
@@ -773,6 +776,7 @@ async fn start_download(
                 uploader: "Sconosciuto".to_string(),
                 duration: "--:--".to_string(),
                 format: format.clone(),
+				dynamic_range: "NA".to_string(),
 				filesize: String::new(),
             });
 
@@ -999,6 +1003,7 @@ async fn start_playlist_download(
             thumbnail: String::new(),
             extractor: "Playlist".to_string(),
             uploader: "Sconosciuto".to_string(),
+			dynamic_range: "NA".to_string(),
             duration: "Playlist".to_string(),
             format: format.clone(),
 			filesize: String::new(),
@@ -1203,6 +1208,7 @@ async fn start_section_download(
             url: real_url.clone(),
             title: format!("Sezione ({}): {}", clean_section, real_url),
             thumbnail: String::new(),
+			dynamic_range: "NA".to_string(),
             extractor: "Sezione".to_string(),
             uploader: "Sconosciuto".to_string(),
             duration: clean_section.to_string(),
