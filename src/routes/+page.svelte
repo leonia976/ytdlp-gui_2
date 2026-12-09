@@ -883,7 +883,7 @@ function removePlaylistItem(index: number) {
 
 
     {#if activeTab === 'playlist'}
-      <div style="margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+      <div style="margin-top: 0.6rem; margin-bottom: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
         <button
           type="button"
           class="secondary-btn"
@@ -914,7 +914,7 @@ function removePlaylistItem(index: number) {
 
     <div
       class="cards-list"
-      style="max-height: 260px; overflow-y: auto; overflow-x: hidden; margin-top: 0.8rem; width: 100%; box-sizing: border-box;"
+	  style="max-height: 260px; overflow-y: auto; overflow-x: hidden; margin-top: 0.8rem; margin-bottom: 0.4rem; width: 100%; box-sizing: border-box;"
     >
       {#each playlistItemsList as item (item.index)}
         <div
@@ -1293,14 +1293,14 @@ function removePlaylistItem(index: number) {
         placeholder="Es. 00:01:30-00:03:15  oppure  00:10:00-inf  oppure  Intro"
         disabled={!isReady || isDownloading}
       />
-      <small style="color: #8d8d8d; font-size: 0.72rem; margin-top: 0.25rem; display: block;">
+      <small style="color: #8d8d8d; font-size: 1.0rem; margin-top: 0.25rem; display: block;">
         Formati supportati: <code>MM:SS-MM:SS</code>, <code>HH:MM:SS-HH:MM:SS</code>, <code>00:05:00-inf</code> (fino alla fine) o il nome esatto di un capitolo.
       </small>
     </div>
 
     <label class="checkbox-setting">
       <input type="checkbox" bind:checked={forceKeyframes} disabled={isDownloading} />
-      Taglio preciso al fotogramma
+      Taglio preciso al fotogramma (più lento)
     </label>
 
     <div class="actions" style="margin-top: 0.8rem; display: flex; gap: 0.5rem;">
@@ -1603,7 +1603,8 @@ function removePlaylistItem(index: number) {
     background-color: #161616;
     color: #e0e0e0;
     color-scheme: dark;
-    font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+    font-family: 'Courier New', Courier, monospace;
+
     font-size: 13px;
   }
   .history-actions {
@@ -1650,19 +1651,33 @@ function removePlaylistItem(index: number) {
   }
 
   .status-pill {
-    padding: 0.3rem 0.65rem;
-    background-color: #202020;
-    color: #f1c21b;
-    border: 1px solid #393939;
-    border-radius: 3px;
-    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0;
+    font-size: 0.8rem;
+    color: #f5f50a; /* Giallo/ambra mentre controlla o scarica i binari */
+    user-select: none;
+  }
+
+  .status-pill::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    flex-shrink: 0;
   }
 
   .status-pill.ready {
-    color: #00ff66;
-    border-color: #1f4d32;
-    background-color: #16241b;
+    background: transparent;
+    border: none;
+    color: #9cf50a; /* Verde lime brillante */
   }
+
 
   /* Barra Tab */
   .tabs-nav {
