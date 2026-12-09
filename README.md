@@ -1,6 +1,9 @@
 # 🚀 yt-dlp GUI v1.1.0 (Windows) 
 🟢 ***Update:*** 09/12/2026
+> <small>"Rimozione miniatura padre": ora la scheda Playlist mostra solo i singoli video selezionabili con la sua miniatura, nascondendo le anteprime generali.</small>
+---
 
+ 
 Prima release ufficiale e definitiva dell'interfaccia desktop per Windows progettata per semplificare il download di contenuti multimediali senza dover usare il terminale.
 
 Interfaccia desktop leggera, veloce e moderna per **yt-dlp**, sviluppata con **Rust**, **Tauri v2** e **Svelte 5**.  
