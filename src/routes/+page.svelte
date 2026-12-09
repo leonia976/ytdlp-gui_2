@@ -22,6 +22,7 @@
   hljs.registerLanguage('ini', ini);
   hljs.registerLanguage('json', json);
 
+
   interface SniffedStream {
     url: string;
     referer: string;
@@ -201,7 +202,11 @@
   // Scarica automaticamente le miniature appena inserisci o incolli i link
   $effect(() => {
     const urls = parsedUrls;
-    if (!isReady || urls.length === 0) return;
+    if (urls.length === 0) {
+      previews = {};
+      return;
+    }
+    if (!isReady) return;
 
     const timer = setTimeout(() => {
       for (const raw of urls) {
@@ -236,9 +241,9 @@
     return () => clearTimeout(timer);
   });
 
+
   // Carica automaticamente l'elenco dei video nella tab Playlist
   $effect(() => {
-    if (activeTab !== 'playlist' || !isReady || isDownloading) return;
     const firstUrl = parsedUrls[0]?.split('|')[0] || '';
     if (!firstUrl || !firstUrl.startsWith('http')) {
       playlistItemsList = [];
@@ -246,6 +251,8 @@
       lastLoadedPlaylistUrl = '';
       return;
     }
+
+    if (activeTab !== 'playlist' || !isReady || isDownloading) return;
     if (firstUrl === lastLoadedPlaylistUrl) return;
 
     const timer = setTimeout(() => {
@@ -257,9 +264,14 @@
   });
 
 
-   function removeUrlFromQueue(target: string) {
+
+  function removeUrlFromQueue(target: string) {
     rawUrls = parsedUrls.filter((u) => u !== target).join('\n');
+    const updatedPreviews = { ...previews };
+    delete updatedPreviews[target];
+    previews = updatedPreviews;
   }
+
 
   async function loadPlaylistVideos() {
     const firstUrl = parsedUrls[0]?.split('|')[0];
@@ -280,9 +292,10 @@
     }
   }
 
-  function removePlaylistItem(index: number) {
-    playlistItemsList = playlistItemsList.filter((item) => item.index !== index);
-  }
+function removePlaylistItem(index: number) {
+  playlistItemsList = playlistItemsList.filter((i) => i.index !== index);
+}
+
 
 
   async function handlePickFolder() {
@@ -616,7 +629,7 @@
             audioBitrate,
             preferItalian,
             customDir,
-            playlistItems: selectedIndices
+            playlistItems: plUrl === parsedUrls[0] ? selectedIndices : ''
           });
           await appendLog(`✓ ${res}`);
         }
@@ -963,7 +976,7 @@
   {/if}
 {/if}
     <!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
-    {#if parsedUrls.length > 0}
+    {#if parsedUrls.length > 0 && activeTab !== 'playlist'}
       <div class="preview-strip">
         {#each parsedUrls as url, i (url + '_' + i)}
           {@const info = previews[url]}
