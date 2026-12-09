@@ -1,6 +1,6 @@
 # 🚀 yt-dlp GUI v1.1.0 (Windows) 
 🟢 ***Update:*** 09/12/2026
-> <small>"Rimozione miniatura padre": ora la scheda Playlist mostra solo i singoli video selezionabili con la sua miniatura, nascondendo le anteprime generali.</small>
+> <small>***Rimozione miniatura padre***: ora la scheda Playlist mostra solo i singoli video selezionabili con la sua miniatura, nascondendo le anteprime generali.</small>
 ---
 
  
