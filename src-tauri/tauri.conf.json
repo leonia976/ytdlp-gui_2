@@ -14,7 +14,7 @@
       {
         "title": "ytdlp-gui",
         "width": 800,
-        "height": 840,
+        "height": 870,
 		"minWidth": 750,
 		"center": true,
         "theme": "Dark",
