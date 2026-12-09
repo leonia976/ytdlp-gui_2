@@ -48,6 +48,7 @@
     extractor?: string;
     uploader?: string;
     duration?: string;
+	dynamicRange?: string;
   }
 
   interface PlaylistVideoItem {
@@ -221,6 +222,7 @@
           extractor: string;
           uploader: string;
           duration: string;
+          dynamic_range: string;
         }>('preview_metadata', { rawEntry: raw })
           .then((meta) => {
             previews[raw] = {
@@ -229,7 +231,8 @@
               thumbnail: meta.thumbnail,
               extractor: meta.extractor,
               uploader: meta.uploader,
-              duration: meta.duration
+              duration: meta.duration,
+              dynamicRange: meta.dynamic_range // <--- MANCAVA QUESTA RIGA
             };
           })
           .catch(() => {
@@ -240,6 +243,7 @@
 
     return () => clearTimeout(timer);
   });
+
 
 
   // Carica automaticamente l'elenco dei video nella tab Playlist
@@ -975,7 +979,7 @@ function removePlaylistItem(index: number) {
     </div>
   {/if}
 {/if}
-    <!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
+<!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
     {#if parsedUrls.length > 0 && activeTab !== 'playlist'}
       <div class="preview-strip">
         {#each parsedUrls as url, i (url + '_' + i)}
@@ -1001,6 +1005,9 @@ function removePlaylistItem(index: number) {
                   {#if info.filesize}
                     <span>• ~{info.filesize}</span>
                   {/if}
+                  {#if info.dynamicRange && info.dynamicRange !== 'SDR' && info.dynamicRange !== 'NA'}
+                    <span class="hdr-badge">{info.dynamicRange}</span>
+                  {/if}
                 {:else if info?.status === 'loading'}
                   <span>Recupero anteprima in corso...</span>
                 {:else}
@@ -1024,6 +1031,7 @@ function removePlaylistItem(index: number) {
         {/each}
       </div>
     {/if}
+
     <div class="controls-row">
       <select bind:value={format} disabled={!isReady || isDownloading}>
         <optgroup label="Video Compatibile (H.264 / AAC)">
@@ -1292,7 +1300,7 @@ function removePlaylistItem(index: number) {
 
     <label class="checkbox-setting">
       <input type="checkbox" bind:checked={forceKeyframes} disabled={isDownloading} />
-      Taglio preciso al fotogramma (<code>--force-keyframes-at-cuts</code> — più lento, evita schermi neri iniziali)
+      Taglio preciso al fotogramma
     </label>
 
     <div class="actions" style="margin-top: 0.8rem; display: flex; gap: 0.5rem;">
@@ -2061,6 +2069,18 @@ function removePlaylistItem(index: number) {
     border-radius: 3px;
     font-weight: 600;
   }
+  .hdr-badge {
+    display: inline-block;
+    background-color: #f59e0b;
+    color: #000000;
+    font-weight: 700;
+    font-size: 0.65rem;
+    padding: 0.08rem 0.35rem;
+    border-radius: 3px;
+    margin-left: 0.35rem;
+    letter-spacing: 0.03em;
+    vertical-align: middle;
+  }
 
   .btn-requeue {
     background-color: #262626;
@@ -2142,5 +2162,9 @@ function removePlaylistItem(index: number) {
     display: flex;
     gap: 0.5rem;
     align-items: center;
+  }
+    :global(html) {
+    /* Il valore standard dei browser è 16px. Portandolo a 18px ingrandisci tutto del +12.5% */
+    font-size: 16px;
   }
 </style>
