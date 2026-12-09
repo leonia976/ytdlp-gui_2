@@ -1,4 +1,5 @@
-# 🚀 yt-dlp GUI v1.1.0 (Windows) 🟢 **Update1:** 09/12/2026
+# 🚀 yt-dlp GUI v1.1.0 (Windows) 
+🟢 ***Update1:*** 09/12/2026
 
 Prima release ufficiale e definitiva dell'interfaccia desktop per Windows progettata per semplificare il download di contenuti multimediali senza dover usare il terminale.
 
