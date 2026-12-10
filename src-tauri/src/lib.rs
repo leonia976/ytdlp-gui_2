@@ -296,6 +296,36 @@ async fn preview_metadata(app: AppHandle, raw_entry: String) -> Result<DownloadM
         .await
         .ok_or_else(|| "Metadati non disponibili".to_string())
 }
+#[tauri::command]
+async fn run_ytdlp_info(app: AppHandle, flag: String) -> Result<String, String> {
+    if flag != "--help" && flag != "--list-extractors" {
+        return Err("Parametro non consentito.".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let bin_dir = get_bin_dir(&app)?;
+    let ytdlp_path = bin_dir.join("yt-dlp.exe");
+
+    let mut cmd = Command::new(ytdlp_path);
+    cmd.env("PYTHONIOENCODING", "utf-8");
+    cmd.env("PYTHONUTF8", "1");
+    cmd.args(["--encoding", "utf-8", &flag]);
+
+    #[cfg(target_os = "windows")]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    let output = cmd.output().await.map_err(|e| e.to_string())?;
+    let stdout = decode_ytdlp_bytes(&output.stdout);
+    let stderr = decode_ytdlp_bytes(&output.stderr);
+
+    if stdout.trim().is_empty() && !stderr.trim().is_empty() {
+        return Err(stderr);
+    }
+    Ok(stdout)
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 struct PlaylistVideoItem {
     index: usize,
@@ -447,6 +477,29 @@ async fn auto_update_tools(app: AppHandle) -> Result<String, String> {
     let _ = app.emit("setup-status", "Tutti i componenti sono aggiornati e pronti!");
     Ok("Aggiornamento completato".into())
 }
+fn detect_default_browser() -> Option<&'static str> {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+            let base = PathBuf::from(&local_app_data);
+            if base.join("Google\\Chrome\\User Data").exists() {
+                return Some("chrome");
+            }
+            if base.join("BraveSoftware\\Brave-Browser\\User Data").exists() {
+                return Some("brave");
+            }
+            if base.join("Microsoft\\Edge\\User Data").exists() {
+                return Some("edge");
+            }
+        }
+        if let Ok(app_data) = std::env::var("APPDATA") {
+            if PathBuf::from(app_data).join("Mozilla\\Firefox\\Profiles").exists() {
+                return Some("firefox");
+            }
+        }
+    }
+    None
+}
 
 #[tauri::command]
 async fn start_download(
@@ -458,6 +511,9 @@ async fn start_download(
     audio_bitrate: String,
     prefer_italian: bool,
     custom_dir: String,
+    embed_subs: bool,
+    auto_cookies: bool,
+	rate_limit: String,
 ) -> Result<String, String> {
 
     if urls.is_empty() {
@@ -546,6 +602,27 @@ async fn start_download(
         download_dir.to_string_lossy().to_string(),
     ];
 
+    if auto_cookies {
+        if let Some(browser) = detect_default_browser() {
+            args.push("--cookies-from-browser".to_string());
+            args.push(browser.to_string());
+        }
+    }
+    if !rate_limit.trim().is_empty() && rate_limit != "unlimited" {
+        args.push("--limit-rate".to_string());
+        args.push(rate_limit.trim().to_string());
+    }
+
+    let is_audio_only = matches!(format.as_str(), "mp3" | "m4a" | "flac" | "opus");
+    if embed_subs && !is_audio_only {
+        args.extend([
+            "--write-subs".to_string(),
+            "--write-auto-subs".to_string(),
+            "--sub-langs".to_string(),
+            "it.*,en.*".to_string(),
+            "--embed-subs".to_string(),
+        ]);
+    }
 
 
         // REFERER
@@ -840,6 +917,9 @@ async fn start_playlist_download(
     prefer_italian: bool,
     custom_dir: String,
     playlist_items: String,
+	embed_subs: bool,
+    auto_cookies: bool,
+	rate_limit: String,
 ) -> Result<String, String> {
     let clean_url = url.trim();
     if clean_url.is_empty() {
@@ -886,7 +966,30 @@ async fn start_playlist_download(
         download_dir.to_string_lossy().to_string(),
     ];
 
+    if auto_cookies {
+        if let Some(browser) = detect_default_browser() {
+            args.push("--cookies-from-browser".to_string());
+            args.push(browser.to_string());
+        }
+    }
+    if !rate_limit.trim().is_empty() && rate_limit != "unlimited" {
+        args.push("--limit-rate".to_string());
+        args.push(rate_limit.trim().to_string());
+    }
+    let is_audio_only = matches!(
+        format.as_str(),
+        "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio"
+    );
 
+    if embed_subs && !is_audio_only {
+        args.extend([
+            "--write-subs".to_string(),
+            "--write-auto-subs".to_string(),
+            "--sub-langs".to_string(),
+            "it.*,en.*".to_string(),
+            "--embed-subs".to_string(),
+        ]);
+    }
     if !playlist_items.trim().is_empty() {
         args.extend([
             "--playlist-items".to_string(),
@@ -1140,6 +1243,8 @@ async fn start_section_download(
             "360" => "bestvideo[height<=360]+bestaudio/best[height<=360]",
             _ => "bestvideo+bestaudio/best",
         };
+
+
         let sort_order = match (prefer_italian, is_compatible) {
             (true, true) => "lang:it,res,vcodec:h264,acodec:aac,ext:mp4:m4a",
             (false, true) => "res,vcodec:h264,acodec:aac,ext:mp4:m4a",
@@ -1447,6 +1552,7 @@ pub fn run() {
             preview_metadata,
 			fetch_playlist_items,
 			open_external_url,
+			run_ytdlp_info,
         ])
 
         .run(tauri::generate_context!())
