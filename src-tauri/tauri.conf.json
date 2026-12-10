@@ -15,8 +15,8 @@
         "title": "ytdlp-gui",
         "width": 800,
         "height": 870,
-		"minWidth": 750,
-		"center": true,
+        "minWidth": 750,
+        "center": true,
         "theme": "Dark",
         "backgroundColor": "#161616"
       }
@@ -34,7 +34,16 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "sidebarImage": "icons/pwizard.bmp",
+		"installerIcon": "icons/picon.ico"
+      },
+      "wix": {
+        "dialogImagePath": "icons/pwizard.bmp"
+      }
+    }
   }
 }
 
