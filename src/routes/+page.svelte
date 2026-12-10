@@ -1749,11 +1749,11 @@ function removePlaylistItem(index: number) {
         </span>
       </div>
 
-      <pre
-        bind:this={infoPreContainer}
-        style="max-height: calc(100vh - 230px); margin: 0 0.5rem; overflow: auto; background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 6px; padding: 0.85rem; font-size: 0.78rem; line-height: 1.5; color: #e5e5e5; white-space: pre-wrap; word-break: break-word; user-select: text;"
-      >{#if highlightedYtdlpHtml}{@html highlightedYtdlpHtml}{:else}<span style="color: #737373;">Nessuna riga corrisponde a "{ytdlpInfoSearch}".</span>{/if}</pre>
-    {/if}
+    <pre
+  bind:this={infoPreContainer}
+  style="width: calc(100% - 1rem); max-height: calc(100vh - 230px); margin: 0 0.5rem; overflow: auto; background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 6px; padding: 0.85rem; font-size: 0.78rem; line-height: 1.5; color: #e5e5e5; white-space: pre-wrap; word-break: break-word; user-select: text;"
+>{#if highlightedYtdlpHtml}{@html highlightedYtdlpHtml}{:else}<span style="color: #737373;">Nessuna riga corrisponde a "{ytdlpInfoSearch}".</span>{/if}</pre>
+{/if}
   {/if}
 
 
@@ -2399,10 +2399,11 @@ gap: 0.5rem;
 align-items: center;
 }
 pre {
-width: 100%;
-max-height: calc(100vh - 230px) !important;
-box-sizing: border-box;
+  width: calc(100% - 1rem);
+  max-height: calc(100vh - 230px) !important;
+  box-sizing: border-box;
 }
+
 .toggle-setting {
 display: flex;
 align-items: center;
