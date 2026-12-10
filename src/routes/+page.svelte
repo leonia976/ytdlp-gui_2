@@ -740,7 +740,7 @@ function removePlaylistItem(index: number) {
             playlistItems: plUrl === parsedUrls[0] ? selectedIndices : '',
             embedSubs,
             autoCookies,
-			rate_limit: String,
+			rate_limit
           });
           await appendLog(`✓ ${res}`);
         }
@@ -754,7 +754,7 @@ function removePlaylistItem(index: number) {
           customDir,
           embedSubs,
           autoCookies,
-		  rate_limit: String,
+		  rateLimit
         });
         await appendLog(`✓ ${res}`);
       }
@@ -2407,7 +2407,7 @@ pre {
 .toggle-setting {
 display: flex;
 align-items: center;
-gap: 0.7rem;
+gap: 0.6rem;
 cursor: pointer;
 user-select: none;
 margin-top: 0.5rem;
@@ -2420,7 +2420,7 @@ display: none;
 .toggle-slider {
 position: relative;
 width: 38px;
-height: 20px;
+height: 18px;
 background-color: #2e2e2e;
 border: 1px solid #444;
 border-radius: 999px;
