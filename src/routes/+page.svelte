@@ -71,6 +71,7 @@
     | 'history'
     | 'settings'
     | 'source'
+    | 'ytdlp_docs'
     | 'about';
   type SourceFileKey = 'rust' | 'svelte' | 'cargo' | 'tauri';
 
@@ -97,6 +98,75 @@
   }
 
   let activeTab = $state<TabName>('download');
+  // Cache in memoria per non ricaricare ogni volta da yt-dlp.exe
+    let embedSubs = $state(false);
+  let autoCookies = $state(false);
+  let ytdlpInfoCache = $state<Record<string, string>>({});
+  let ytdlpInfoSearch = $state('');
+  let activeInfoFlag = $state<'--help' | '--list-extractors' | ''>('');
+  let isLoadingYtdlpInfo = $state(false);
+  let copiedInfoText = $state(false);
+  let infoPreContainer: HTMLPreElement | undefined = $state();
+  let rateLimit = $state('unlimited');
+  // Testo grezzo attivo (preso dalla cache)
+  let currentYtdlpRawInfo = $derived(activeInfoFlag ? ytdlpInfoCache[activeInfoFlag] || '' : '');
+
+  // Righe filtrate dalla ricerca
+  let filteredYtdlpLines = $derived.by(() => {
+    if (!currentYtdlpRawInfo) return [];
+    const lines = currentYtdlpRawInfo.split(/\r?\n/);
+    const query = ytdlpInfoSearch.trim().toLowerCase();
+    if (!query) return lines;
+    return lines.filter((line) => line.toLowerCase().includes(query));
+  });
+
+  // Funzione sicura per evidenziare la parola cercata in HTML
+  function highlightSearchMatch(text: string, query: string): string {
+    const escapedText = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const cleanQuery = query.trim();
+    if (!cleanQuery) return escapedText;
+
+    const escapedQuery = cleanQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapedQuery})`, 'gi');
+    return escapedText.replace(
+      regex,
+      '<mark style="background: #a3e635; color: #000; padding: 0 2px; border-radius: 2px; font-weight: bold;">$1</mark>'
+    );
+  }
+
+  let highlightedYtdlpHtml = $derived.by(() => {
+    if (filteredYtdlpLines.length === 0) return '';
+    return highlightSearchMatch(filteredYtdlpLines.join('\n'), ytdlpInfoSearch);
+  });
+
+  async function loadYtdlpInfo(flag: '--help' | '--list-extractors') {
+    activeInfoFlag = flag;
+    if (infoPreContainer) infoPreContainer.scrollTop = 0;
+
+    // Se già caricato in precedenza, usa subito la cache
+    if (ytdlpInfoCache[flag]) return;
+
+    isLoadingYtdlpInfo = true;
+    try {
+      const res = await invoke<string>('run_ytdlp_info', { flag });
+      ytdlpInfoCache[flag] = res;
+    } catch (err) {
+      ytdlpInfoCache[flag] = `Errore durante l'esecuzione di ${flag}:\n${err}`;
+    } finally {
+      isLoadingYtdlpInfo = false;
+    }
+  }
+
+  async function copyFilteredYtdlpInfo() {
+    const textToCopy = filteredYtdlpLines.join('\n');
+    if (!textToCopy) return;
+    await navigator.clipboard.writeText(textToCopy);
+    copiedInfoText = true;
+    setTimeout(() => (copiedInfoText = false), 2000);
+  }
 
   // Stati dedicati a Sezioni e Playlist
   let sectionRange = $state('00:00:00-00:00:00');
@@ -232,7 +302,7 @@
               extractor: meta.extractor,
               uploader: meta.uploader,
               duration: meta.duration,
-              dynamicRange: meta.dynamic_range // <--- MANCAVA QUESTA RIGA
+              dynamicRange: meta.dynamic_range 
             };
           })
           .catch(() => {
@@ -352,12 +422,23 @@ function removePlaylistItem(index: number) {
     try {
       localStorage.setItem(
         'ytdlp_settings',
-        JSON.stringify({ format, quality, audioBitrate, preferItalian, customDir })
+        JSON.stringify({
+          format,
+          quality,
+          audioBitrate,
+          preferItalian,
+          customDir,
+          embedSubs,
+          autoCookies,
+          rateLimit,
+        })
       );
     } catch (err) {
       console.error('Errore salvataggio settaggi:', err);
     }
   }
+
+
 
   async function appendLog(line: string) {
     logs = [...logs.slice(-100), line];
@@ -450,6 +531,9 @@ function removePlaylistItem(index: number) {
         if (parsed.audioBitrate) audioBitrate = parsed.audioBitrate;
         if (typeof parsed.preferItalian === 'boolean') preferItalian = parsed.preferItalian;
         if (typeof parsed.customDir === 'string') customDir = parsed.customDir;
+		if (parsed.embedSubs !== undefined) embedSubs = parsed.embedSubs;
+        if (parsed.autoCookies !== undefined) autoCookies = parsed.autoCookies;
+		if (parsed.rateLimit) rateLimit = parsed.rateLimit;
       }
     } catch (err) {
       console.error('Errore lettura settaggi:', err);
@@ -653,7 +737,10 @@ function removePlaylistItem(index: number) {
             audioBitrate,
             preferItalian,
             customDir,
-            playlistItems: plUrl === parsedUrls[0] ? selectedIndices : ''
+            playlistItems: plUrl === parsedUrls[0] ? selectedIndices : '',
+            embedSubs,
+            autoCookies,
+			rate_limit: String,
           });
           await appendLog(`✓ ${res}`);
         }
@@ -664,7 +751,10 @@ function removePlaylistItem(index: number) {
           quality,
           audioBitrate,
           preferItalian,
-          customDir
+          customDir,
+          embedSubs,
+          autoCookies,
+		  rate_limit: String,
         });
         await appendLog(`✓ ${res}`);
       }
@@ -681,6 +771,7 @@ function removePlaylistItem(index: number) {
       activePlaylistUrl = '';
     }
   }
+
 
 
   async function handleSectionDownload() {
@@ -818,7 +909,14 @@ function removePlaylistItem(index: number) {
     >
       Sorgente
     </button>
-
+  <button
+    type="button"
+    class="tab-btn"
+    class:active={activeTab === 'ytdlp_docs'}
+    onclick={() => (activeTab = 'ytdlp_docs')}
+  >
+    Comandi
+  </button>
   </nav>
   <!-- TAB 1 & 2: DOWNLOAD / PLAYLIST -->
   {#if activeTab === 'download' || activeTab === 'playlist'}
@@ -906,7 +1004,7 @@ function removePlaylistItem(index: number) {
       <div style="margin-top: 0.6rem; margin-bottom: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
         <button
           type="button"
-          class="secondary-btn"
+          class="btn-clean-action"
           onclick={() => {
             lastLoadedPlaylistUrl = parsedUrls[0]?.split('|')[0] || '';
             loadPlaylistVideos();
@@ -1339,16 +1437,17 @@ function removePlaylistItem(index: number) {
       </small>
     </div>
 
-    <label class="checkbox-setting">
-      <input type="checkbox" bind:checked={forceKeyframes} disabled={isDownloading} />
-      Taglio preciso al fotogramma (più lento)
-    </label>
+      <label class="toggle-setting">
+        <input type="checkbox" bind:checked={forceKeyframes} />
+        <span class="toggle-slider"></span>
+        <span>Taglio preciso al fotogramma (ricodifica con --force-keyframes-at-cuts)</span>
+      </label>
 
     <div class="actions" style="margin-top: 0.8rem; display: flex; gap: 0.5rem;">
       {#if !isDownloading}
         <button
           type="button"
-          class="primary-btn"
+          class="btn-clean-action"
           onclick={handleSectionDownload}
           disabled={!isReady || !sectionUrl.trim() || !sectionRange.trim() || sectionRange.trim() === '00:00:00-00:00:00'}
         >
@@ -1360,10 +1459,10 @@ function removePlaylistItem(index: number) {
         </button>
       {/if}
 
-
-      <button type="button" class="secondary-btn" onclick={handleOpenFolder}>
+      <button type="button" class="btn-clean-action" onclick={handleOpenFolder}>
         Apri Cartella
       </button>
+
     </div>
   </div>
 {/if}
@@ -1432,9 +1531,36 @@ function removePlaylistItem(index: number) {
         </select>
       </div>
 
-      <label class="checkbox-setting">
+      <div class="setting-row">
+        <label for="rate-limit-select">Limite Velocità Download:</label>
+        <select id="rate-limit-select" bind:value={rateLimit} onchange={saveSettings}>
+          <option value="unlimited">Illimitata (Massima velocità)</option>
+          <option value="20M">20 MB/s</option>
+          <option value="10M">10 MB/s</option>
+          <option value="5M">5 MB/s</option>
+          <option value="2M">2 MB/s</option>
+          <option value="1M">1 MB/s</option>
+          <option value="500K">500 KB/s</option>
+        </select>
+      </div>
+
+
+      <label class="toggle-setting">
         <input type="checkbox" bind:checked={preferItalian} onchange={saveSettings} />
-        Preferisci traccia audio in Italiano (se disponibile, altrimenti originale)
+        <span class="toggle-slider"></span>
+        <span>Preferisci traccia audio in Italiano (se disponibile, altrimenti originale)</span>
+      </label>
+
+      <label class="toggle-setting">
+        <input type="checkbox" bind:checked={embedSubs} onchange={saveSettings} />
+        <span class="toggle-slider"></span>
+        <span>Incorpora sottotitoli nel video (IT / EN)</span>
+      </label>
+
+      <label class="toggle-setting">
+        <input type="checkbox" bind:checked={autoCookies} onchange={saveSettings} />
+        <span class="toggle-slider"></span>
+        <span>Usa automaticamente cookie del browser</span>
       </label>
 
       <div class="setting-actions">
@@ -1448,6 +1574,7 @@ function removePlaylistItem(index: number) {
       </div>
     </div>
   {/if}
+
   {#if activeTab === 'source'}
     <div class="settings-panel">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; flex-wrap: wrap;">
@@ -1555,6 +1682,80 @@ function removePlaylistItem(index: number) {
     </div>
   {/if}
 </main>
+  {#if activeTab === 'ytdlp_docs'}
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.7rem; padding: 0 0.5rem;">
+      <button
+        type="button"
+        class="btn-folder"
+        style={activeInfoFlag === '--help' ? 'border-color: #a3e635; color: #a3e635;' : ''}
+        disabled={!isReady || isLoadingYtdlpInfo}
+        onclick={() => loadYtdlpInfo('--help')}
+      >
+        {isLoadingYtdlpInfo && activeInfoFlag === '--help' ? 'Caricamento...' : 'yt-dlp --help'}
+      </button>
+
+      <button
+        type="button"
+        class="btn-folder"
+        style={activeInfoFlag === '--list-extractors' ? 'border-color: #a3e635; color: #a3e635;' : ''}
+        disabled={!isReady || isLoadingYtdlpInfo}
+        onclick={() => loadYtdlpInfo('--list-extractors')}
+      >
+        {isLoadingYtdlpInfo && activeInfoFlag === '--list-extractors' ? 'Caricamento...' : 'yt-dlp --list-extractors'}
+      </button>
+
+      {#if currentYtdlpRawInfo}
+        <div style="position: relative; flex: 1; min-width: 220px; display: flex; align-items: center;">
+          <input
+            type="text"
+            bind:value={ytdlpInfoSearch}
+            placeholder="Cerca (es. cookies, mp4, youtube, rai)..."
+            style="width: 100%; padding: 0.45rem 2rem 0.45rem 0.7rem; border-radius: 6px; border: 1px solid #333; background: #141414; color: #fff;"
+          />
+          {#if ytdlpInfoSearch}
+            <button
+              type="button"
+              title="Cancella ricerca"
+              onclick={() => (ytdlpInfoSearch = '')}
+              style="position: absolute; right: 6px; background: transparent; border: none; color: #a3a3a3; cursor: pointer; padding: 2px 6px;"
+            >
+              ✕
+            </button>
+          {/if}
+        </div>
+
+        <button
+          type="button"
+          class="btn-folder"
+          disabled={filteredYtdlpLines.length === 0}
+          onclick={copyFilteredYtdlpInfo}
+        >
+          {copiedInfoText ? '✓ Copiato!' : 'Copia'}
+        </button>
+      {/if}
+    </div>
+
+
+    <!-- STATISTICHE E AREA TESTO CON EVIDENZIAZIONE -->
+    {#if currentYtdlpRawInfo}
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #a3a3a3; margin-bottom: 0.4rem; padding: 0 0.5rem;">
+        <span>
+          Comando attivo: <strong style="color: #e5e5e5;">{activeInfoFlag}</strong>
+        </span>
+        <span>
+          {ytdlpInfoSearch.trim()
+            ? `Trovate ${filteredYtdlpLines.length} righe su ${currentYtdlpRawInfo.split(/\r?\n/).length}`
+            : `Totale: ${filteredYtdlpLines.length} righe`}
+        </span>
+      </div>
+
+      <pre
+        bind:this={infoPreContainer}
+        style="max-height: calc(100vh - 230px); margin: 0 0.5rem; overflow: auto; background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 6px; padding: 0.85rem; font-size: 0.78rem; line-height: 1.5; color: #e5e5e5; white-space: pre-wrap; word-break: break-word; user-select: text;"
+      >{#if highlightedYtdlpHtml}{@html highlightedYtdlpHtml}{:else}<span style="color: #737373;">Nessuna riga corrisponde a "{ytdlpInfoSearch}".</span>{/if}</pre>
+    {/if}
+  {/if}
+
 
 
 <style>
@@ -1578,6 +1779,7 @@ function removePlaylistItem(index: number) {
     border-color: #00ff66;
     color: #00ff66;
   }
+
   .tech-marquee {
     width: 100%;
     overflow: hidden;
@@ -1599,20 +1801,6 @@ function removePlaylistItem(index: number) {
 
   .tech-marquee:hover .tech-track {
     animation-play-state: paused;
-  }
-
-  .tech-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.28rem 0.65rem;
-    background-color: #222222;
-    border: 1px solid #3c3c3c;
-    border-radius: 999px;
-    color: #e0e0e0;
-    font-size: 0.74rem;
-    white-space: nowrap;
-    font-family: inherit;
   }
 
   .github-chip {
@@ -1641,19 +1829,31 @@ function removePlaylistItem(index: number) {
   :global(body) {
     margin: 0;
     padding: 0;
+    width: 100%;
+    height: 100%;
     background-color: #161616;
     color: #e0e0e0;
     color-scheme: dark;
     font-family: 'Courier New', Courier, monospace;
-
-    font-size: 13px;
+    font-size: 15px;
+    overflow-x: hidden;
   }
+
+  /* Sblocca la larghezza massima del contenitore principale quando allarghi la finestra */
+  :global(main),
+  .container {
+    width: 100%;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
   .history-actions {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     flex-shrink: 0;
   }
+
   .container {
     max-width: 760px;
     margin: 1.2rem auto;
@@ -1718,7 +1918,6 @@ function removePlaylistItem(index: number) {
     border: none;
     color: #9cf50a; /* Verde lime brillante */
   }
-
 
   /* Barra Tab */
   .tabs-nav {
@@ -1960,6 +2159,7 @@ function removePlaylistItem(index: number) {
     border-color: #00ff66;
     color: #00ff66;
   }
+
   /* Progress & Terminal */
   .progress-box {
     margin-top: 1.1rem;
@@ -2099,128 +2299,170 @@ function removePlaylistItem(index: number) {
   }
 
   .history-title {
-    font-weight: 700;
-    color: #f4f4f4;
-    font-size: 0.82rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin-bottom: 0.35rem;
-  }
-
-  .history-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.72rem;
-    color: #8d8d8d;
-    flex-wrap: wrap;
-  }
-
-  .platform-badge {
-    background-color: rgba(15, 98, 254, 0.2);
-    color: #6ea6ff;
-    border: 1px solid rgba(15, 98, 254, 0.4);
-    padding: 0.08rem 0.45rem;
-    border-radius: 3px;
-    font-weight: 600;
-  }
-  .hdr-badge {
-    display: inline-block;
-    background-color: #f59e0b;
-    color: #000000;
-    font-weight: 700;
-    font-size: 0.65rem;
-    padding: 0.08rem 0.35rem;
-    border-radius: 3px;
-    margin-left: 0.35rem;
-    letter-spacing: 0.03em;
-    vertical-align: middle;
-  }
-
-  .btn-requeue {
-    background-color: #262626;
-    color: #00ff66;
-    border: 1px solid #393939;
-    font-size: 0.72rem;
-    padding: 0.35rem 0.6rem;
-    flex-shrink: 0;
-  }
-
-  .btn-requeue:hover {
-    border-color: #00ff66;
-    background-color: #1b241e;
-  }
-
-  .queue-num {
-    color: #00ff66;
-    font-weight: 700;
-  }
-
-  .badge-live {
-    background: #00cc52;
-    color: #0a0a0a;
-    padding: 0.1rem 0.4rem;
-    border-radius: 3px;
-    font-weight: 700;
-  }
-
-  /* Settings & About */
-  .settings-panel,
-  .about-panel {
-    background-color: #202020;
-    border: 1px solid #393939;
-    border-radius: 4px;
-    padding: 1.1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .setting-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    font-size: 0.78rem;
-    color: #c6c6c6;
-  }
-
-  .checkbox-setting {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.78rem;
-    color: #e0e0e0;
-    cursor: pointer;
-  }
-
-  .about-panel h2 {
-    margin: 0;
-    font-size: 1rem;
-    color: #00ff66;
-  }
-
-  .about-panel p {
-    margin: 0;
-    color: #c6c6c6;
-    font-size: 0.8rem;
-  }
-
-  .about-list {
-    margin: 0;
-    padding-left: 1.2rem;
-    color: #a8a8a8;
-    font-size: 0.76rem;
-    line-height: 1.7;
-  }
-
-  .dir-picker-group {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-  }
-    :global(html) {
-    /* Il valore standard dei browser è 16px. Portandolo a 18px ingrandisci tutto del +12.5% */
-    font-size: 16px;
-  }
+font-weight: 700;
+color: #f4f4f4;
+font-size: 0.82rem;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+margin-bottom: 0.35rem;
+}
+.history-meta {
+display: flex;
+align-items: center;
+gap: 0.4rem;
+font-size: 0.72rem;
+color: #8d8d8d;
+flex-wrap: wrap;
+}
+.platform-badge {
+background-color: rgba(15, 98, 254, 0.2);
+color: #6ea6ff;
+border: 1px solid rgba(15, 98, 254, 0.4);
+padding: 0.08rem 0.45rem;
+border-radius: 3px;
+font-weight: 600;
+}
+.hdr-badge {
+display: inline-block;
+background-color: #f59e0b;
+color: #000000;
+font-weight: 700;
+font-size: 0.65rem;
+padding: 0.08rem 0.35rem;
+border-radius: 3px;
+margin-left: 0.35rem;
+letter-spacing: 0.03em;
+vertical-align: middle;
+}
+.btn-requeue {
+background-color: #262626;
+color: #00ff66;
+border: 1px solid #393939;
+font-size: 0.72rem;
+padding: 0.35rem 0.6rem;
+flex-shrink: 0;
+}
+.btn-requeue:hover {
+border-color: #00ff66;
+background-color: #1b241e;
+}
+.queue-num {
+color: #00ff66;
+font-weight: 700;
+}
+.badge-live {
+background: #00cc52;
+color: #0a0a0a;
+padding: 0.1rem 0.4rem;
+border-radius: 3px;
+font-weight: 700;
+}
+/* Settings & About */
+.settings-panel,
+.about-panel {
+background-color: #202020;
+border: 1px solid #393939;
+border-radius: 4px;
+padding: 1.1rem;
+display: flex;
+flex-direction: column;
+gap: 1rem;
+}
+.setting-row {
+display: flex;
+flex-direction: column;
+gap: 0.35rem;
+font-size: 0.78rem;
+color: #c6c6c6;
+}
+.about-panel h2 {
+margin: 0;
+font-size: 1rem;
+color: #00ff66;
+}
+.about-panel p {
+margin: 0;
+color: #c6c6c6;
+font-size: 0.8rem;
+}
+.about-list {
+margin: 0;
+padding-left: 1.2rem;
+color: #a8a8a8;
+font-size: 0.76rem;
+line-height: 1.7;
+}
+.dir-picker-group {
+display: flex;
+gap: 0.5rem;
+align-items: center;
+}
+pre {
+width: 100%;
+max-height: calc(100vh - 230px) !important;
+box-sizing: border-box;
+}
+.toggle-setting {
+display: flex;
+align-items: center;
+gap: 0.7rem;
+cursor: pointer;
+user-select: none;
+margin-top: 0.5rem;
+font-size: 0.85rem;
+color: #e0e0e0;
+}
+.toggle-setting input {
+display: none;
+}
+.toggle-slider {
+position: relative;
+width: 38px;
+height: 20px;
+background-color: #2e2e2e;
+border: 1px solid #444;
+border-radius: 999px;
+transition: background-color 0.2s, border-color 0.2s;
+flex-shrink: 0;
+}
+.toggle-slider::before {
+content: '';
+position: absolute;
+top: 2px;
+left: 2px;
+width: 14px;
+height: 14px;
+background-color: #a3a3a3;
+border-radius: 50%;
+transition: transform 0.2s, background-color 0.2s;
+}
+.toggle-setting input:checked + .toggle-slider {
+background-color: #a3e635;
+border-color: #a3e635;
+}
+.toggle-setting input:checked + .toggle-slider::before {
+transform: translateX(18px);
+background-color: #111;
+}
+.btn-clean-action {
+background-color: #1f1f1f;
+color: #e5e5e5;
+border: 1px solid #3a3a3a;
+border-radius: 6px;
+padding: 0.55rem 1rem;
+font-size: 0.85rem;
+cursor: pointer;
+transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn-clean-action:hover:not(:disabled) {
+background-color: #2a2a2a;
+border-color: #a3e635;
+color: #ffffff;
+}
+.btn-clean-action:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
 </style>
+
