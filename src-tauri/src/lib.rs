@@ -1211,7 +1211,11 @@ async fn start_section_download(
         download_dir.to_string_lossy().to_string(),
     ];
 
-    if force_keyframes {
+    let is_audio_only = matches!(format.as_str(), "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio");
+    let is_compatible = !is_audio_only && format.starts_with("mp4_compat");
+
+    // Evita doppie ricodifiche: se is_compatible è true, VideoConvertor ricodificherà già tutto
+    if force_keyframes && !is_compatible {
         args.push("--force-keyframes-at-cuts".to_string());
     }
 
@@ -1222,7 +1226,6 @@ async fn start_section_download(
         }
     }
 
-    let is_audio_only = matches!(format.as_str(), "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio");
     if is_audio_only {
         args.push("-x".to_string());
         args.push("--audio-format".to_string());
@@ -1232,7 +1235,6 @@ async fn start_section_download(
             args.push(audio_bitrate.clone());
         }
     } else {
-        let is_compatible = format.starts_with("mp4_compat");
         let format_selector = match quality.as_str() {
             "4320" | "8k" => "bestvideo[height<=4320]+bestaudio/best[height<=4320]",
             "2160" | "4k" => "bestvideo[height<=2160]+bestaudio/best[height<=2160]",
@@ -1243,7 +1245,6 @@ async fn start_section_download(
             "360" => "bestvideo[height<=360]+bestaudio/best[height<=360]",
             _ => "bestvideo+bestaudio/best",
         };
-
 
         let sort_order = match (prefer_italian, is_compatible) {
             (true, true) => "lang:it,res,vcodec:h264,acodec:aac,ext:mp4:m4a",
@@ -1257,8 +1258,14 @@ async fn start_section_download(
             "-S".to_string(),
             sort_order.to_string(),
         ]);
+
         if is_compatible {
-            args.extend(["--remux-video".to_string(), "mp4".to_string()]);
+            args.extend([
+                "--recode-video".to_string(),
+                "mp4".to_string(),
+                "--postprocessor-args".to_string(),
+                "VideoConvertor+ffmpeg_o:-c:v libx264 -profile:v high -level:v 4.1 -refs 5 -coder 1 -crf 18 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart".to_string(),
+            ]);
         } else {
             args.extend(["--merge-output-format".to_string(), "mkv".to_string()]);
         }
@@ -1313,12 +1320,12 @@ async fn start_section_download(
             url: real_url.clone(),
             title: format!("Sezione ({}): {}", clean_section, real_url),
             thumbnail: String::new(),
-			dynamic_range: "NA".to_string(),
+            dynamic_range: "NA".to_string(),
             extractor: "Sezione".to_string(),
             uploader: "Sconosciuto".to_string(),
             duration: clean_section.to_string(),
             format: format.clone(),
-			filesize: String::new(),
+            filesize: String::new(),
         });
 
         let unique_id = SystemTime::now()
@@ -1336,7 +1343,7 @@ async fn start_section_download(
             uploader: item_meta.uploader,
             duration: clean_section.to_string(),
             format: item_meta.format,
-			filesize: item_meta.filesize,
+            filesize: item_meta.filesize,
             timestamp: "Sezione".to_string(),
         };
 
@@ -1348,6 +1355,7 @@ async fn start_section_download(
         Err("Errore durante il download della sezione (controlla il log).".into())
     }
 }
+
 
 #[tauri::command]
 async fn stop_download(state: State<'_, AppState>) -> Result<(), String> {
