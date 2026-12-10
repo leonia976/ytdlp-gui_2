@@ -13,7 +13,7 @@
     "windows": [
       {
         "title": "ytdlp-gui",
-        "width": 800,
+        "width": 830,
         "height": 870,
         "minWidth": 750,
         "center": true,

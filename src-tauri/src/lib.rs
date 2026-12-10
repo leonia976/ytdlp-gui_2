@@ -513,9 +513,8 @@ async fn start_download(
     custom_dir: String,
     embed_subs: bool,
     auto_cookies: bool,
-	rate_limit: String,
+    rate_limit: String,
 ) -> Result<String, String> {
-
     if urls.is_empty() {
         return Err("Nessun link valido inserito.".into());
     }
@@ -546,7 +545,6 @@ async fn start_download(
     let mut failed = 0usize;
 
     for (idx, raw_entry) in urls.iter().enumerate() {
-
         if state.stop_requested.load(Ordering::SeqCst) {
             return Err(format!(
                 "Download interrotto. Completati: {}, falliti: {}",
@@ -581,49 +579,56 @@ async fn start_download(
         )
         .await;
 
-    let mut args = vec![
-        "--encoding".to_string(),
-        "utf-8".to_string(),
-        "--newline".to_string(),
-        "--progress".to_string(),
-        "--progress-template".to_string(),
-        "download:[PROGRESS]|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s".to_string(),
-        "--no-playlist".to_string(),
-        "--windows-filenames".to_string(),
-        "-o".to_string(),
-        "%(title)s.%(ext)s".to_string(),
-        "--ffmpeg-location".to_string(),
-        bin_dir.to_string_lossy().to_string(),
-        "--js-runtimes".to_string(),
-        format!("deno:{}", deno_path.to_string_lossy()),
-        "--embed-thumbnail".to_string(),
-        "--embed-metadata".to_string(),
-        "-P".to_string(),
-        download_dir.to_string_lossy().to_string(),
-    ];
+        let mut args = vec![
+            "--encoding".to_string(),
+            "utf-8".to_string(),
+            "--newline".to_string(),
+            "--progress".to_string(),
+            "--progress-template".to_string(),
+            "download:[PROGRESS]|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s".to_string(),
+            "--no-playlist".to_string(),
+            "--windows-filenames".to_string(),
+            "-o".to_string(),
+            "%(title)s.%(ext)s".to_string(),
+            "--ffmpeg-location".to_string(),
+            bin_dir.to_string_lossy().to_string(),
+            "--js-runtimes".to_string(),
+            format!("deno:{}", deno_path.to_string_lossy()),
+            "-P".to_string(),
+            download_dir.to_string_lossy().to_string(),
+        ];
 
-    if auto_cookies {
-        if let Some(browser) = detect_default_browser() {
-            args.push("--cookies-from-browser".to_string());
-            args.push(browser.to_string());
+        if !format.starts_with("mp4_compat") {
+            args.push("--embed-thumbnail".to_string());
+            args.push("--embed-metadata".to_string());
         }
-    }
-    if !rate_limit.trim().is_empty() && rate_limit != "unlimited" {
-        args.push("--limit-rate".to_string());
-        args.push(rate_limit.trim().to_string());
-    }
 
-    let is_audio_only = matches!(format.as_str(), "mp3" | "m4a" | "flac" | "opus");
-    if embed_subs && !is_audio_only {
-        args.extend([
-            "--write-subs".to_string(),
-            "--write-auto-subs".to_string(),
-            "--sub-langs".to_string(),
-            "it.*,en.*".to_string(),
-            "--embed-subs".to_string(),
-        ]);
-    }
 
+        if auto_cookies {
+            if let Some(browser) = detect_default_browser() {
+                args.push("--cookies-from-browser".to_string());
+                args.push(browser.to_string());
+            }
+        }
+        if !rate_limit.trim().is_empty() && rate_limit != "unlimited" {
+            args.push("--limit-rate".to_string());
+            args.push(rate_limit.trim().to_string());
+        }
+
+        let is_audio_only = matches!(
+            format.as_str(),
+            "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio"
+        );
+
+        if embed_subs && !is_audio_only {
+            args.extend([
+                "--write-subs".to_string(),
+                "--write-auto-subs".to_string(),
+                "--sub-langs".to_string(),
+                "it.*,en.*".to_string(),
+                "--embed-subs".to_string(),
+            ]);
+        }
 
         // REFERER
         if let Some(ref ref_url) = referer {
@@ -634,17 +639,9 @@ async fn start_download(
         }
 
         // MODALITA AUDIO
-        let is_audio_only = matches!(
-            format.as_str(),
-            "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio"
-        );
-
         if is_audio_only {
-
             args.push("-x".to_string());
-
             args.push("--audio-format".to_string());
-
             args.push(
                 if format == "audio" {
                     "mp3".to_string()
@@ -653,9 +650,7 @@ async fn start_download(
                 }
             );
 
-            if !audio_bitrate.is_empty()
-                && audio_bitrate != "best"
-            {
+            if !audio_bitrate.is_empty() && audio_bitrate != "best" {
                 args.push("--audio-quality".to_string());
                 args.push(audio_bitrate.clone());
             }
@@ -664,59 +659,30 @@ async fn start_download(
                 args.push("-S".to_string());
                 args.push("lang:it".to_string());
             }
-
         } else {
-
             // COMPATIBILITA MP4
             let is_compatible = format.starts_with("mp4_compat");
 
             // QUALITA VIDEO
             let format_selector = match quality.as_str() {
-
-                "4320" | "8k" =>
-                    "bestvideo[height<=4320]+bestaudio/best[height<=4320]",
-
-                "2160" | "4k" =>
-                    "bestvideo[height<=2160]+bestaudio/best[height<=2160]",
-
-                "1440" | "2k" =>
-                    "bestvideo[height<=1440]+bestaudio/best[height<=1440]",
-
-                "1080" =>
-                    "bestvideo[height<=1080]+bestaudio/best[height<=1080]",
-
-                "720" =>
-                    "bestvideo[height<=720]+bestaudio/best[height<=720]",
-
-                "480" =>
-                    "bestvideo[height<=480]+bestaudio/best[height<=480]",
-
-                "360" =>
-                    "bestvideo[height<=360]+bestaudio/best[height<=360]",
-
-                "240" =>
-                    "bestvideo[height<=240]+bestaudio/best[height<=240]",
-
-                "144" =>
-                    "bestvideo[height<=144]+bestaudio/best[height<=144]",
-
+                "4320" | "8k" => "bestvideo[height<=4320]+bestaudio/best[height<=4320]",
+                "2160" | "4k" => "bestvideo[height<=2160]+bestaudio/best[height<=2160]",
+                "1440" | "2k" => "bestvideo[height<=1440]+bestaudio/best[height<=1440]",
+                "1080" => "bestvideo[height<=1080]+bestaudio/best[height<=1080]",
+                "720" => "bestvideo[height<=720]+bestaudio/best[height<=720]",
+                "480" => "bestvideo[height<=480]+bestaudio/best[height<=480]",
+                "360" => "bestvideo[height<=360]+bestaudio/best[height<=360]",
+                "240" => "bestvideo[height<=240]+bestaudio/best[height<=240]",
+                "144" => "bestvideo[height<=144]+bestaudio/best[height<=144]",
                 _ => "bestvideo+bestaudio/best",
             };
 
             // PRIORITA CODEC E LINGUA
             let sort_order = match (prefer_italian, is_compatible) {
-
-                (true, true) =>
-                    "lang:it,res,vcodec:h264,acodec:aac,ext:mp4:m4a",
-
-                (false, true) =>
-                    "res,vcodec:h264,acodec:aac,ext:mp4:m4a",
-
-                (true, false) =>
-                    "lang:it,res,fps,vcodec:av01:vp9:h264",
-
-                (false, false) =>
-                    "res,fps,vcodec:av01:vp9:h264",
+                (true, true) => "lang:it,res,vcodec:h264,acodec:aac,ext:mp4:m4a",
+                (false, true) => "res,vcodec:h264,acodec:aac,ext:mp4:m4a",
+                (true, false) => "lang:it,res,fps,vcodec:av01:vp9:h264",
+                (false, false) => "res,fps,vcodec:av01:vp9:h264",
             };
 
             args.push("-f".to_string());
@@ -726,17 +692,29 @@ async fn start_download(
             args.push(sort_order.to_string());
 
             // FORMATO OUTPUT
-            if is_compatible {
+        if is_compatible {
+            let ffmpeg_exe = bin_dir.join("ffmpeg.exe");
+            let ps_script = bin_dir.join("recode_41.ps1");
+            let script_content = format!(
+                "$f = $args[0]\r\n$tmp = $f + '.tmp.mp4'\r\n& '{}' -y -i $f -c:v libx264 -profile:v high -level:v 4.1 -refs 5 -coder 1 -crf 18 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -map_metadata -1 -movflags +faststart $tmp\r\nif ($LASTEXITCODE -eq 0) {{ Move-Item -LiteralPath $tmp -Destination $f -Force }}\r\n",
+                ffmpeg_exe.to_string_lossy()
+            );
+            let _ = std::fs::write(&ps_script, script_content);
 
-                args.push("--remux-video".to_string());
-                args.push("mp4".to_string());
-
-            } else {
-
-                args.push("--merge-output-format".to_string());
-                args.push("mkv".to_string());
-            }
+            args.push("--merge-output-format".to_string());
+            args.push("mp4".to_string());
+            args.push("--exec".to_string());
+            args.push(format!(
+                "after_move:powershell -NoProfile -ExecutionPolicy Bypass -File \"{}\" %(filepath)q",
+                ps_script.to_string_lossy()
+            ));
+        } else {
+            args.push("--merge-output-format".to_string());
+            args.push("mkv".to_string());
         }
+
+
+		}
 
         // URL
         args.push(url.clone());
@@ -917,9 +895,9 @@ async fn start_playlist_download(
     prefer_italian: bool,
     custom_dir: String,
     playlist_items: String,
-	embed_subs: bool,
+    embed_subs: bool,
     auto_cookies: bool,
-	rate_limit: String,
+    rate_limit: String,
 ) -> Result<String, String> {
     let clean_url = url.trim();
     if clean_url.is_empty() {
@@ -941,30 +919,36 @@ async fn start_playlist_download(
 
     let meta = fetch_video_metadata(&ytdlp_path, &deno_path, clean_url, None, &format).await;
 
-    let mut args = vec![
-        "--encoding".to_string(),
-        "utf-8".to_string(),
-        "--newline".to_string(),
-        "--progress".to_string(),
-        "--progress-template".to_string(),
-        "download:[PROGRESS]|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s".to_string(),
-        "--no-simulate".to_string(),
-        "--print".to_string(),
-        "before_dl:[PLAYLIST_ITEM]|||%(playlist_index)s|||%(n_entries)s|||%(title)s|||%(thumbnail)s|||%(duration_string)s|||%(uploader)s".to_string(),
-        "--yes-playlist".to_string(),
-        "--ignore-errors".to_string(),
-        "--windows-filenames".to_string(),
-        "-o".to_string(),
-        "%(playlist_title)s/%(playlist_index)02d - %(title)s.%(ext)s".to_string(),
-        "--ffmpeg-location".to_string(),
-        bin_dir.to_string_lossy().to_string(),
-        "--js-runtimes".to_string(),
-        format!("deno:{}", deno_path.to_string_lossy()),
-        "--embed-thumbnail".to_string(),
-        "--embed-metadata".to_string(),
-        "-P".to_string(),
-        download_dir.to_string_lossy().to_string(),
-    ];
+    let is_audio_only = matches!(
+        format.as_str(),
+        "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio"
+    );
+    let is_compatible = !is_audio_only && format.starts_with("mp4_compat");
+
+        let mut args = vec![
+            "--encoding".to_string(),
+            "utf-8".to_string(),
+            "--newline".to_string(),
+            "--progress".to_string(),
+            "--progress-template".to_string(),
+            "download:[PROGRESS]|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s".to_string(),
+            "--no-playlist".to_string(),
+            "--windows-filenames".to_string(),
+            "-o".to_string(),
+            "%(title)s.%(ext)s".to_string(),
+            "--ffmpeg-location".to_string(),
+            bin_dir.to_string_lossy().to_string(),
+            "--js-runtimes".to_string(),
+            format!("deno:{}", deno_path.to_string_lossy()),
+            "-P".to_string(),
+            download_dir.to_string_lossy().to_string(),
+        ];
+
+        if !format.starts_with("mp4_compat") {
+            args.push("--embed-thumbnail".to_string());
+            args.push("--embed-metadata".to_string());
+        }
+
 
     if auto_cookies {
         if let Some(browser) = detect_default_browser() {
@@ -976,10 +960,6 @@ async fn start_playlist_download(
         args.push("--limit-rate".to_string());
         args.push(rate_limit.trim().to_string());
     }
-    let is_audio_only = matches!(
-        format.as_str(),
-        "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio"
-    );
 
     if embed_subs && !is_audio_only {
         args.extend([
@@ -997,8 +977,6 @@ async fn start_playlist_download(
         ]);
     }
 
-    let is_compatible = format.starts_with("mp4_compat");
-
     let format_selector = match quality.as_str() {
         "1080" => "bestvideo[height<=1080]+bestaudio/best[height<=1080]",
         "720" => "bestvideo[height<=720]+bestaudio/best[height<=720]",
@@ -1012,6 +990,12 @@ async fn start_playlist_download(
         (false, true) => "res,vext:mp4,aext:m4a",
         (false, false) => "res",
     };
+
+    let ffmpeg_exe = bin_dir.join("ffmpeg.exe");
+    let compat_exec_cmd = format!(
+        "after_move:powershell -NoProfile -Command \"$f = %(filepath)q; $tmp = $f + '.tmp.mp4'; & '{}' -y -i $f -c:v libx264 -profile:v high -level:v 4.1 -refs 5 -coder 1 -crf 18 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -map_metadata -1 -movflags +faststart $tmp; if ($LASTEXITCODE -eq 0) {{ Move-Item -LiteralPath $tmp -Destination $f -Force }}\"",
+        ffmpeg_exe.to_string_lossy()
+    );
 
     match format.as_str() {
         "mp3" | "m4a" | "flac" | "opus" => {
@@ -1027,7 +1011,12 @@ async fn start_playlist_download(
             ]);
         }
         "mp4_plus_mp3" | "mp4_compat_plus_mp3" => {
-            let ffmpeg_exe = bin_dir.join("ffmpeg.exe");
+            let mp3_q = if audio_bitrate.is_empty() || audio_bitrate == "best" {
+                "192k".to_string()
+            } else {
+                audio_bitrate.to_lowercase()
+            };
+
             args.extend([
                 "-f".to_string(),
                 format_selector.to_string(),
@@ -1035,11 +1024,18 @@ async fn start_playlist_download(
                 sort_order.to_string(),
                 "--merge-output-format".to_string(),
                 "mp4".to_string(),
+            ]);
+
+            if is_compatible {
+                args.extend(["--exec".to_string(), compat_exec_cmd]);
+            }
+
+            args.extend([
                 "--exec".to_string(),
                 format!(
-                    "after_move:\"{}\" -y -i %(filepath)q -vn -ab {} -ar 44100 \"%(filepath.:-4)s.mp3\"",
+                    "after_move:powershell -NoProfile -Command \"$f = %(filepath)q; $mp3 = [System.IO.Path]::ChangeExtension($f, '.mp3'); & '{}' -y -i $f -vn -ab {} -ar 44100 $mp3\"",
                     ffmpeg_exe.to_string_lossy(),
-                    audio_bitrate.to_lowercase()
+                    mp3_q
                 ),
             ]);
         }
@@ -1052,11 +1048,17 @@ async fn start_playlist_download(
                 "--merge-output-format".to_string(),
                 "mp4".to_string(),
             ]);
+
+            if is_compatible {
+                args.extend(["--exec".to_string(), compat_exec_cmd]);
+            }
         }
     }
 
     args.push(clean_url.to_string());
 
+        
+   
     #[cfg(target_os = "windows")]
     const CREATE_NO_WINDOW: u32 = 0x08000000;
 
@@ -1189,6 +1191,9 @@ async fn start_section_download(
 
     let meta = fetch_video_metadata(&ytdlp_path, &deno_path, &real_url, referer.as_deref(), &format).await;
 
+    let is_audio_only = matches!(format.as_str(), "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio");
+    let is_compatible = !is_audio_only && format.starts_with("mp4_compat");
+
     let mut args = vec![
         "--encoding".to_string(),
         "utf-8".to_string(),
@@ -1206,15 +1211,17 @@ async fn start_section_download(
         bin_dir.to_string_lossy().to_string(),
         "--js-runtimes".to_string(),
         format!("deno:{}", deno_path.to_string_lossy()),
-        "--embed-metadata".to_string(),
         "-P".to_string(),
         download_dir.to_string_lossy().to_string(),
     ];
 
-    let is_audio_only = matches!(format.as_str(), "mp3" | "m4a" | "opus" | "wav" | "flac" | "audio");
-    let is_compatible = !is_audio_only && format.starts_with("mp4_compat");
+    if !is_compatible {
+        args.push("--embed-metadata".to_string());
+    }
 
-    // Evita doppie ricodifiche: se is_compatible è true, VideoConvertor ricodificherà già tutto
+
+
+    // Evita doppie ricodifiche: se is_compatible è true, FFmpeg ricodificherà già tutto
     if force_keyframes && !is_compatible {
         args.push("--force-keyframes-at-cuts".to_string());
     }
@@ -1260,16 +1267,29 @@ async fn start_section_download(
         ]);
 
         if is_compatible {
-            args.extend([
-                "--recode-video".to_string(),
-                "mp4".to_string(),
-                "--postprocessor-args".to_string(),
-                "VideoConvertor+ffmpeg_o:-c:v libx264 -profile:v high -level:v 4.1 -refs 5 -coder 1 -crf 18 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart".to_string(),
-            ]);
+            let ffmpeg_exe = bin_dir.join("ffmpeg.exe");
+            let ps_script = bin_dir.join("recode_41.ps1");
+            let script_content = format!(
+                "$f = $args[0]\r\n$tmp = $f + '.tmp.mp4'\r\n& '{}' -y -i $f -c:v libx264 -profile:v high -level:v 4.1 -refs 5 -coder 1 -crf 18 -preset slow -pix_fmt yuv420p -c:a aac -b:a 160k -map_metadata -1 -movflags +faststart $tmp\r\nif ($LASTEXITCODE -eq 0) {{ Move-Item -LiteralPath $tmp -Destination $f -Force }}\r\n",
+                ffmpeg_exe.to_string_lossy()
+            );
+            let _ = std::fs::write(&ps_script, script_content);
+
+            args.push("--merge-output-format".to_string());
+            args.push("mp4".to_string());
+            args.push("--exec".to_string());
+            args.push(format!(
+                "after_move:powershell -NoProfile -ExecutionPolicy Bypass -File \"{}\" %(filepath)q",
+                ps_script.to_string_lossy()
+            ));
         } else {
-            args.extend(["--merge-output-format".to_string(), "mkv".to_string()]);
+            args.push("--merge-output-format".to_string());
+            args.push("mkv".to_string());
         }
+
     }
+
+
 
     args.push(real_url.clone());
 
