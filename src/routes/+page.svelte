@@ -110,7 +110,7 @@
   let rateLimit = $state('unlimited');
   // Testo grezzo attivo (preso dalla cache)
   let currentYtdlpRawInfo = $derived(activeInfoFlag ? ytdlpInfoCache[activeInfoFlag] || '' : '');
-
+  let showLogs = $state(false);
   // Righe filtrate dalla ricerca
   let filteredYtdlpLines = $derived.by(() => {
     if (!currentYtdlpRawInfo) return [];
@@ -1099,7 +1099,9 @@ function removePlaylistItem(index: number) {
 {/if}
     <!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
     {#if parsedUrls.length === 1 && activeTab !== 'playlist' && getYoutubeEmbedUrl(parsedUrls[0])}
-      <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; margin: 0.8rem 0; background: #000;">
+      <div
+        style="position: relative; width: 100%; {showLogs ? 'height: 100%;' : 'aspect-ratio: 16 / 9; max-height: 360px;'} border-radius: 8px; overflow: hidden; margin: 0.6rem 0; background: #000; transition: height 0.2s ease;"
+      >
         <iframe
           src={getYoutubeEmbedUrl(parsedUrls[0])}
           title="Anteprima video"
@@ -1120,7 +1122,10 @@ function removePlaylistItem(index: number) {
         {/if}
       </div>
     {:else if parsedUrls.length > 0 && activeTab !== 'playlist'}
-      <div class="preview-strip">
+      <div
+        class="preview-strip"
+        style="max-height: {showLogs ? '120px' : '320px'}; overflow-y: auto; transition: max-height 0.2s ease;"
+      >
         {#each parsedUrls as url, i (url + '_' + i)}
           {@const info = previews[url]}
           <div class="history-card">
@@ -1169,6 +1174,8 @@ function removePlaylistItem(index: number) {
         {/each}
       </div>
     {/if}
+
+
 
 
     <div class="controls-row">
@@ -1264,14 +1271,31 @@ function removePlaylistItem(index: number) {
           <progress value={filePercent} max="100"></progress>
         </div>
 
-        <div class="log-terminal" bind:this={logContainer}>
-          {#each logs as line}
-            <div class="log-line">{line}</div>
-          {/each}
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 0.6rem 0 0.4rem;">
+          <label class="toggle-setting" style="margin-top: 0;">
+            <input type="checkbox" bind:checked={showLogs} onchange={saveSettings} />
+            <span class="toggle-slider"></span>
+            <span>Mostra log terminale</span>
+          </label>
+
+          {#if showLogs && logs.length > 0}
+            <button type="button" class="btn-clear-small" onclick={() => (logs = [])}>
+              Pulisci
+            </button>
+          {/if}
         </div>
+
+        {#if showLogs}
+          <div class="log-terminal" bind:this={logContainer}>
+            {#each logs as line}
+              <div class="log-line">{line}</div>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
   {/if}
+
   <!-- TAB QUEUE: CODA CON MINIATURE -->
   {#if activeTab === 'queue'}
     <div class="section-header">
@@ -1691,7 +1715,7 @@ function removePlaylistItem(index: number) {
         disabled={!isReady || isLoadingYtdlpInfo}
         onclick={() => loadYtdlpInfo('--help')}
       >
-        {isLoadingYtdlpInfo && activeInfoFlag === '--help' ? 'Caricamento...' : 'yt-dlp --help'}
+        {isLoadingYtdlpInfo && activeInfoFlag === '--help' ? 'Caricamento...' : 'Opzioni'}
       </button>
 
       <button
@@ -1701,7 +1725,7 @@ function removePlaylistItem(index: number) {
         disabled={!isReady || isLoadingYtdlpInfo}
         onclick={() => loadYtdlpInfo('--list-extractors')}
       >
-        {isLoadingYtdlpInfo && activeInfoFlag === '--list-extractors' ? 'Caricamento...' : 'yt-dlp --list-extractors'}
+        {isLoadingYtdlpInfo && activeInfoFlag === '--list-extractors' ? 'Caricamento...' : 'Siti'}
       </button>
 
       {#if currentYtdlpRawInfo}
@@ -2196,18 +2220,22 @@ function removePlaylistItem(index: number) {
   }
 
   .log-terminal {
-    margin-top: 0.7rem;
+    margin-top: 0.4rem;
     background-color: #0a0a0a;
     color: #00e65c;
     border: 1px solid #333333;
     font-size: 0.72rem;
     line-height: 1.35;
-    padding: 0.6rem;
+    padding: 0.5rem 0.6rem;
     border-radius: 3px;
-    height: 100px;
+    min-height: 85px;
+    max-height: 115px;
     overflow-y: auto;
     user-select: text;
+    box-sizing: border-box;
   }
+
+
 
   .log-line {
     white-space: pre-wrap;
