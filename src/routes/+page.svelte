@@ -1100,7 +1100,7 @@ function removePlaylistItem(index: number) {
     <!-- ANTEPRIMA MINIATURE APPENA INSERISCI I LINK -->
     {#if parsedUrls.length === 1 && activeTab !== 'playlist' && getYoutubeEmbedUrl(parsedUrls[0])}
       <div
-        style="position: relative; width: 100%; {showLogs ? 'height: 100%;' : 'aspect-ratio: 16 / 9; max-height: 360px;'} border-radius: 8px; overflow: hidden; margin: 0.6rem 0; background: #000; transition: height 0.2s ease;"
+        style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; margin: 0.6rem 0; background: #000;"
       >
         <iframe
           src={getYoutubeEmbedUrl(parsedUrls[0])}
